@@ -1,136 +1,192 @@
-import pandas as pd
 import numpy as np
-from sklearn.model_selection import train_test_split
+import pandas as pd
+from scipy.stats import pearsonr
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import LogisticRegression
-from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from sklearn.metrics import (
-    accuracy_score,
-    precision_score,
-    recall_score,
-    f1_score,
-    matthews_corrcoef,
-    roc_auc_score,
-    mean_squared_error,
-    mean_absolute_error,
+	accuracy_score,
+	f1_score,
+	matthews_corrcoef,
+	mean_squared_error,
+	precision_score,
+	recall_score,
+	roc_auc_score,
 )
-from scipy.stats import pearsonr
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
+
+from results_logger import save_results_to_excel
 
 
 def load_and_clean_data(filepath="graph_properties_dataset.csv"):
-    print("Loading data...")
-    df = pd.read_csv(filepath)
-
-    # پیش‌پردازش: جایگزینی بی‌نهایت‌ها با NaN و سپس حذف سطرهای دارای NaN
-    df.replace([np.inf, -np.inf], np.nan, inplace=True)
-    initial_len = len(df)
-    df.dropna(inplace=True)
-    print(
-        f"Data cleaned. Dropped {initial_len - len(df)} invalid rows. Total valid samples: {len(df)}"
-    )
-
-    return df
-
-
-def classification_metrics(y_true, y_pred, y_prob, model_name):
-    print(f"\n--- Binary Classification Results: {model_name} ---")
-    print(f"Accuracy:  {accuracy_score(y_true, y_pred):.4f}")
-    print(f"Precision: {precision_score(y_true, y_pred, zero_division=0):.4f}")
-    print(f"Recall:    {recall_score(y_true, y_pred, zero_division=0):.4f}")
-    print(f"F-measure: {f1_score(y_true, y_pred, zero_division=0):.4f}")
-    print(f"MCC:       {matthews_corrcoef(y_true, y_pred):.4f}")
-    if y_prob is not None:
-        print(f"ROC Area:  {roc_auc_score(y_true, y_prob):.4f}")
+	"""
+	Load the tabular dataset and remove any invalid/infinite entries.
+	"""
+	print("Loading data...")
+	df = pd.read_csv(filepath)
+	df.replace([np.inf, -np.inf], np.nan, inplace=True)
+	initial_len = len(df)
+	df.dropna(inplace=True)
+	print(
+		f"Data loaded. Dropped {initial_len - len(df)} invalid rows. Total valid"
+		f" samples: {len(df)}"
+	)
+	return df
 
 
-def regression_metrics(y_true, y_pred, model_name):
-    # محاسبه Correlation Coefficient
-    corr, _ = pearsonr(y_true, y_pred)
+def get_classification_row(y_true, y_pred, y_prob, model_name, task_name="Chromatic > 2"):
+	"""
+	Compute binary classification metrics and return a structured dictionary row.
+	"""
+	return {
+		"Paradigm": "Tabular ML",
+		"Model": model_name,
+		"Task": task_name,
+		"Accuracy": round(float(accuracy_score(y_true, y_pred)), 4),
+		"Precision": round(float(precision_score(y_true, y_pred, zero_division=0)), 4),
+		"Recall": round(float(recall_score(y_true, y_pred, zero_division=0)), 4),
+		"F-measure": round(float(f1_score(y_true, y_pred, zero_division=0)), 4),
+		"MCC": round(float(matthews_corrcoef(y_true, y_pred)), 4),
+		"ROC Area": round(float(roc_auc_score(y_true, y_prob)), 4) if y_prob is not None else None,
+	}
 
-    # محاسبه RMSE
-    rmse = np.sqrt(mean_squared_error(y_true, y_pred))
 
-    # محاسبه Relative Absolute Error (RAE)
-    mean_y = np.mean(y_true)
-    rae = (np.sum(np.abs(y_pred - y_true)) / np.sum(np.abs(mean_y - y_true))) * 100
+def get_regression_row(y_true, y_pred, model_name, target_name):
+	"""
+	Compute regression metrics (Correlation, RMSE, RAE) and return a structured dictionary row.
+	"""
+	corr, _ = pearsonr(y_true, y_pred)
+	rmse = np.sqrt(mean_squared_error(y_true, y_pred))
+	mean_y = np.mean(y_true)
+	rae = (np.sum(np.abs(y_pred - y_true)) / np.sum(np.abs(mean_y - y_true))) * 100
 
-    print(f"\n--- Regression Results: {model_name} ---")
-    print(f"Correlation Coefficient: {corr:.4f}")
-    print(f"Root Mean Squared Error: {rmse:.4f}")
-    print(f"Relative Absolute Error: {rae:.4f}%")
+	return {
+		"Paradigm": "Tabular ML",
+		"Model": model_name,
+		"Target Property": target_name,
+		"Correlation Coefficient": round(float(corr), 4),
+		"RMSE": round(float(rmse), 4),
+		"RAE (%)": round(float(rae), 4),
+	}
 
 
 def phase2_tabular_ml():
-    df = load_and_clean_data()
+	df = load_and_clean_data()
 
-    # جدا کردن ویژگی‌ها (Features) و مقادیر هدف (Targets)
-    X = df.iloc[:, :16].values
-    y_lambda = df["lambda_1"].values
-    y_chromatic = df["chromatic_number"].values
+	X = df.iloc[:, :16].values
+	y_lambda = df["lambda_1"].values
+	y_chromatic = df["chromatic_number"].values
 
-    print("\n" + "=" * 50)
-    print("TASK 1: CHROMATIC NUMBER (> 2) BINARY CLASSIFICATION")
-    print("=" * 50)
+	# Split dataset with random_state=42 to match the exact train/test split used in GNN
+	(
+		X_train,
+		X_test,
+		y_train_l,
+		y_test_l,
+		y_train_c,
+		y_test_c,
+	) = train_test_split(X, y_lambda, y_chromatic, test_size=0.2, random_state=42)
 
-    y_chrom_binary = (y_chromatic > 2).astype(int)
+	cls_rows = []
+	reg_rows = []
 
-    # اصلاحیه: y_chromatic هم همزمان با بقیه تقسیم می‌شود تا ابعاد به هم نریزد
-    Xc_train, Xc_test, yc_train, yc_test, y_chrom_train, y_chrom_test = (
-        train_test_split(X, y_chrom_binary, y_chromatic, test_size=0.2, random_state=42)
-    )
+	# --- TASK 1: CHROMATIC NUMBER (> 2) BINARY CLASSIFICATION ---
+	yc_train_bin = (y_train_c > 2).astype(int)
+	yc_test_bin = (y_test_c > 2).astype(int)
 
-    # 1. مدل J48 (Decision Tree)
-    dt_clf = DecisionTreeClassifier(random_state=42)
-    dt_clf.fit(Xc_train, yc_train)
-    classification_metrics(
-        yc_test,
-        dt_clf.predict(Xc_test),
-        dt_clf.predict_proba(Xc_test)[:, 1],
-        "Decision Tree (J48 equivalent)",
-    )
+	# 1. Decision Tree (equivalent to J48 in Weka)
+	dt_clf = DecisionTreeClassifier(random_state=42)
+	dt_clf.fit(X_train, yc_train_bin)
+	cls_rows.append(
+		get_classification_row(
+			yc_test_bin,
+			dt_clf.predict(X_test),
+			dt_clf.predict_proba(X_test)[:, 1],
+			"Decision Tree (J48)",
+		)
+	)
 
-    # 2. مدل Random Forest
-    rf_clf = RandomForestClassifier(n_estimators=100, random_state=42)
-    rf_clf.fit(Xc_train, yc_train)
-    classification_metrics(
-        yc_test,
-        rf_clf.predict(Xc_test),
-        rf_clf.predict_proba(Xc_test)[:, 1],
-        "Random Forest",
-    )
+	# 2. Random Forest Classifier
+	rf_clf = RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1)
+	rf_clf.fit(X_train, yc_train_bin)
+	cls_rows.append(
+		get_classification_row(
+			yc_test_bin,
+			rf_clf.predict(X_test),
+			rf_clf.predict_proba(X_test)[:, 1],
+			"Random Forest Classifier",
+		)
+	)
 
-    print("\n" + "=" * 50)
-    print("TASK 2: PREDICTING EXACT VALUES (REGRESSION)")
-    print("=" * 50)
+	# 3. Logistic Regression
+	scaler = StandardScaler()
+	X_train_scaled = scaler.fit_transform(X_train)
+	X_test_scaled = scaler.transform(X_test)
+	lr_clf = LogisticRegression(max_iter=1000, random_state=42)
+	lr_clf.fit(X_train_scaled, yc_train_bin)
+	cls_rows.append(
+		get_classification_row(
+			yc_test_bin,
+			lr_clf.predict(X_test_scaled),
+			lr_clf.predict_proba(X_test_scaled)[:, 1],
+			"Logistic Regression",
+		)
+	)
 
-    # --- پیش‌بینی بزرگترین مقدار ویژه (Lambda_1) ---
-    X_train_l, X_test_l, y_train_l, y_test_l = train_test_split(
-        X, y_lambda, test_size=0.2, random_state=42
-    )
-    rf_reg_lambda = RandomForestRegressor(n_estimators=100, random_state=42)
-    rf_reg_lambda.fit(X_train_l, y_train_l)
-    print("\nTARGET: LARGEST EIGENVALUE (Lambda_1)")
-    regression_metrics(
-        y_test_l, rf_reg_lambda.predict(X_test_l), "Random Forest Regressor"
-    )
+	# --- TASK 2: PREDICTING EXACT VALUES (REGRESSION) ---
+	# 1. Largest Eigenvalue (Lambda_1)
+	rf_reg_lambda = RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1)
+	rf_reg_lambda.fit(X_train, y_train_l)
+	reg_rows.append(
+		get_regression_row(
+			y_test_l,
+			rf_reg_lambda.predict(X_test),
+			"Random Forest Regressor",
+			"Largest Eigenvalue (Lambda_1)",
+		)
+	)
 
-    # --- پیش‌بینی دقیق عدد رنگی (Chromatic Number) ---
-    # حالا ابعاد کاملاً با هم می‌خوانند
-    mask_train = yc_train == 1
-    mask_test = yc_test == 1
+	# 2. Chromatic Number (All Instances)
+	rf_reg_chrom_all = RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1)
+	rf_reg_chrom_all.fit(X_train, y_train_c)
+	reg_rows.append(
+		get_regression_row(
+			y_test_c,
+			rf_reg_chrom_all.predict(X_test),
+			"Random Forest Regressor",
+			"Chromatic Number (All Instances)",
+		)
+	)
 
-    rf_reg_chrom = RandomForestRegressor(n_estimators=100, random_state=42)
-    # استفاده از y_chrom_train به جای کل y_chromatic
-    rf_reg_chrom.fit(Xc_train[mask_train], y_chrom_train[mask_train])
+	# 3. Chromatic Number (Filtered Instances > 2)
+	mask_train = yc_train_bin == 1
+	mask_test = yc_test_bin == 1
+	rf_reg_chrom_gt2 = RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1)
+	rf_reg_chrom_gt2.fit(X_train[mask_train], y_train_c[mask_train])
+	reg_rows.append(
+		get_regression_row(
+			y_test_c[mask_test],
+			rf_reg_chrom_gt2.predict(X_test[mask_test]),
+			"Random Forest Regressor (Two-Stage)",
+			"Chromatic Number (Filtered > 2)",
+		)
+	)
 
-    print("\nTARGET: CHROMATIC NUMBER (For instances > 2)")
-    # استفاده از y_chrom_test برای ارزیابی
-    regression_metrics(
-        y_chrom_test[mask_test],
-        rf_reg_chrom.predict(Xc_test[mask_test]),
-        "Random Forest Regressor",
-    )
+	# Print clean tables in terminal
+	print("\n" + "=" * 80)
+	print("TABULAR ML - CLASSIFICATION SUMMARY TABLE")
+	print("=" * 80)
+	print(pd.DataFrame(cls_rows).to_string(index=False))
+
+	print("\n" + "=" * 80)
+	print("TABULAR ML - REGRESSION SUMMARY TABLE")
+	print("=" * 80)
+	print(pd.DataFrame(reg_rows).to_string(index=False))
+
+	# Save to styled Excel workbook
+	save_results_to_excel(new_cls_rows=cls_rows, new_reg_rows=reg_rows)
 
 
 if __name__ == "__main__":
-    phase2_tabular_ml()
+	phase2_tabular_ml()
