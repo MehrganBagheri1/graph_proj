@@ -2,7 +2,8 @@ import random
 import networkx as nx
 import numpy as np
 import pandas as pd
-import torch from tqdm import tqdm
+import torch
+from tqdm import tqdm
 
 
 def generate_random_graph_adj(n, threshold):
