@@ -247,10 +247,10 @@ def _worker_generate(args):
     return tabular_row, graph_item, timing_row
 
 
-def generate_dataset(num_samples=50000, min_n=4, max_n=45, seed=42, num_workers=None):
+def generate_dataset(num_samples=100000, min_n=4, max_n=50, seed=42, num_workers=None):
     """
-    Generate a unified dataset with EXACT chromatic number, triangles, and clustering
-    coefficient for both tabular ML (.csv) and Graph Neural Networks (.pt),
+    Generate a unified, deduplicated dataset with EXACT chromatic number, triangles,
+    and clustering coefficient for both tabular ML (.csv) and GNNs (.pt),
     plus exact vs. feature-extraction runtime logs for Time Improvement analysis.
     """
     if num_workers is None:
@@ -280,17 +280,28 @@ def generate_dataset(num_samples=50000, min_n=4, max_n=45, seed=42, num_workers=
     tabular_data = []
     graph_data = []
     timing_data = []
+    seen_keys = set()
+    dup_count = 0
 
-    print(f"Generating {num_samples} graphs (n in [{min_n}, {max_n}]) using {num_workers} workers...")
+    print(f"Generating {num_samples} candidate graphs (n in [{min_n}, {max_n}]) using {num_workers} workers...")
     with mp.Pool(processes=num_workers) as pool:
         for tab_row, g_item, t_row in tqdm(
             pool.imap_unordered(_worker_generate, tasks, chunksize=100),
             total=num_samples,
             desc="Generating Unified Dataset",
         ):
+            # Deduplicate using rounded feature/target signature to prevent train-test overlap
+            key = tuple(round(float(v), 8) for v in tab_row)
+            if key in seen_keys:
+                dup_count += 1
+                continue
+            seen_keys.add(key)
+
             tabular_data.append(tab_row)
             graph_data.append(g_item)
             timing_data.append(t_row)
+
+    print(f"Removed {dup_count} duplicate instances. Retained {len(tabular_data)} unique graphs.")
 
     df = pd.DataFrame(tabular_data, columns=columns)
     df.to_csv("graph_properties_dataset.csv", index=False)
@@ -303,7 +314,7 @@ def generate_dataset(num_samples=50000, min_n=4, max_n=45, seed=42, num_workers=
     df_time.to_csv("runtime_benchmark.csv", index=False)
 
     print(
-        "\nSaved 'graph_properties_dataset.csv', 'unified_graphs.pt', and 'runtime_benchmark.csv'!"
+        "\nSaved unique datasets: 'graph_properties_dataset.csv', 'unified_graphs.pt', and 'runtime_benchmark.csv'!"
     )
     return df
 
