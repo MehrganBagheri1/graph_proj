@@ -1,3 +1,4 @@
+import time
 import numpy as np
 import pandas as pd
 from scipy.stats import pearsonr
@@ -80,6 +81,23 @@ def get_regression_row(y_true, y_pred, model_name, target_name):
     }
 
 
+def measure_inference_time_by_n(model, X_test, n_test, scaler=None):
+    """
+    Measure average per-graph prediction time grouped by vertex count n
+    for the Time Improvement comparison figure.
+    """
+    records = []
+    X_in = scaler.transform(X_test) if scaler is not None else X_test
+    for n_val in sorted(np.unique(n_test)):
+        mask = n_test == n_val
+        X_sub = X_in[mask]
+        t0 = time.perf_counter()
+        _ = model.predict(X_sub)
+        dt = (time.perf_counter() - t0) / len(X_sub)
+        records.append({"n": int(n_val), "avg_pred_time_sec": dt})
+    return pd.DataFrame(records)
+
+
 def run_classifiers(X_train, X_test, y_train_bin, y_test_bin, task_name):
     """
     Train and evaluate Weka-equivalent + modern classifiers on a binary task.
@@ -88,7 +106,6 @@ def run_classifiers(X_train, X_test, y_train_bin, y_test_bin, task_name):
     X_train_sc = scaler.fit_transform(X_train)
     X_test_sc = scaler.transform(X_test)
 
-    # Tuple format: (Model Name, Estimator, Needs Scaled Features)
     models = [
         ("Naive Bayes", GaussianNB(), True),
         ("Decision Stump", DecisionTreeClassifier(max_depth=1, random_state=42), False),
@@ -141,15 +158,15 @@ def run_classifiers(X_train, X_test, y_train_bin, y_test_bin, task_name):
     return rows
 
 
-def run_regressors(X_train, X_test, y_train, y_test, target_name):
+def run_regressors(X_train, X_test, y_train, y_test, target_name, n_test=None):
     """
     Train and evaluate Weka-equivalent + modern regressors on a continuous target.
+    Returns (rows, best_rf_timing_df).
     """
     scaler = StandardScaler()
     X_train_sc = scaler.fit_transform(X_train)
     X_test_sc = scaler.transform(X_test)
 
-    # Tuple format: (Model Name, Estimator, Needs Scaled Features)
     models = [
         ("Simple Linear Regression", LinearRegression(), True),
         ("Decision Stump", DecisionTreeRegressor(max_depth=1, random_state=42), False),
@@ -182,6 +199,7 @@ def run_regressors(X_train, X_test, y_train, y_test, target_name):
     ]
 
     rows = []
+    timing_df = None
     print(f"\nRunning regressors for target: {target_name}...")
     for name, reg, use_scaled in models:
         Xtr = X_train_sc if use_scaled else X_train
@@ -191,7 +209,10 @@ def run_regressors(X_train, X_test, y_train, y_test, target_name):
         y_pred = reg.predict(Xte)
         rows.append(get_regression_row(y_test, y_pred, name, target_name))
 
-    return rows
+        if n_test is not None and name == "HistGradientBoosting (M5P eq.)":
+            timing_df = measure_inference_time_by_n(reg, X_test, n_test)
+
+    return rows, timing_df
 
 
 def phase2_tabular_ml():
@@ -199,6 +220,7 @@ def phase2_tabular_ml():
 
     # 14 matrix-based features from the reference papers
     X = df.iloc[:, :14].values
+    n_vals = df["n"].values
     y_chromatic = df["chromatic_number"].values
     y_triangles = df["num_triangles"].values
     y_clustering = df["clustering_coeff"].values
@@ -207,6 +229,8 @@ def phase2_tabular_ml():
     (
         X_train,
         X_test,
+        n_train,
+        n_test,
         y_train_c,
         y_test_c,
         y_train_t,
@@ -214,7 +238,7 @@ def phase2_tabular_ml():
         y_train_cl,
         y_test_cl,
     ) = train_test_split(
-        X, y_chromatic, y_triangles, y_clustering, test_size=0.2, random_state=42
+        X, n_vals, y_chromatic, y_triangles, y_clustering, test_size=0.2, random_state=42
     )
 
     cls_rows = []
@@ -234,56 +258,48 @@ def phase2_tabular_ml():
     )
 
     # --- TASK 2: REGRESSION (All Instances & Two-Stage Filtered) ---
-    # 1. Chromatic Number (All Instances)
-    reg_rows.extend(
-        run_regressors(
-            X_train, X_test, y_train_c, y_test_c, "Chromatic Number (All Instances)"
-        )
+    rows_c_all, timing_df = run_regressors(
+        X_train, X_test, y_train_c, y_test_c, "Chromatic Number (All Instances)", n_test=n_test
     )
+    reg_rows.extend(rows_c_all)
+    if timing_df is not None:
+        timing_df.to_csv("tabular_inference_timing.csv", index=False)
 
-    # 2. Chromatic Number (Filtered > 2)
     mask_tr_c = yc_train_bin == 1
     mask_te_c = yc_test_bin == 1
-    reg_rows.extend(
-        run_regressors(
-            X_train[mask_tr_c],
-            X_test[mask_te_c],
-            y_train_c[mask_tr_c],
-            y_test_c[mask_te_c],
-            "Chromatic Number (Filtered > 2)",
-        )
+    rows_c_filt, _ = run_regressors(
+        X_train[mask_tr_c],
+        X_test[mask_te_c],
+        y_train_c[mask_tr_c],
+        y_test_c[mask_te_c],
+        "Chromatic Number (Filtered > 2)",
     )
+    reg_rows.extend(rows_c_filt)
 
-    # 3. Number of Triangles (All Instances)
-    reg_rows.extend(
-        run_regressors(
-            X_train, X_test, y_train_t, y_test_t, "Number of Triangles (All Instances)"
-        )
+    rows_t_all, _ = run_regressors(
+        X_train, X_test, y_train_t, y_test_t, "Number of Triangles (All Instances)"
     )
+    reg_rows.extend(rows_t_all)
 
-    # 4. Number of Triangles (Filtered > 0)
     mask_tr_t = yt_train_bin == 1
     mask_te_t = yt_test_bin == 1
-    reg_rows.extend(
-        run_regressors(
-            X_train[mask_tr_t],
-            X_test[mask_te_t],
-            y_train_t[mask_tr_t],
-            y_test_t[mask_te_t],
-            "Number of Triangles (Filtered > 0)",
-        )
+    rows_t_filt, _ = run_regressors(
+        X_train[mask_tr_t],
+        X_test[mask_te_t],
+        y_train_t[mask_tr_t],
+        y_test_t[mask_te_t],
+        "Number of Triangles (Filtered > 0)",
     )
+    reg_rows.extend(rows_t_filt)
 
-    # 5. Clustering Coefficient (All Instances)
-    reg_rows.extend(
-        run_regressors(
-            X_train,
-            X_test,
-            y_train_cl,
-            y_test_cl,
-            "Clustering Coefficient (All Instances)",
-        )
+    rows_cl_all, _ = run_regressors(
+        X_train,
+        X_test,
+        y_train_cl,
+        y_test_cl,
+        "Clustering Coefficient (All Instances)",
     )
+    reg_rows.extend(rows_cl_all)
 
     print("\n" + "=" * 90)
     print("TABULAR ML - CLASSIFICATION SUMMARY TABLE")

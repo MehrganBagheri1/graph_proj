@@ -1,3 +1,4 @@
+import time
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -93,7 +94,7 @@ def load_pyg_data(filepath="unified_graphs.pt"):
             ],
             dtype=torch.float,
         )
-        dataset.append(Data(x=x, edge_index=edge_index, y=y))
+        dataset.append(Data(x=x, edge_index=edge_index, y=y, n_nodes=item["n"]))
 
     print(f"Loaded {len(dataset)} graphs successfully.")
     return dataset
@@ -138,18 +139,22 @@ def train_full_scale_gnn(epochs=150, batch_size=128):
 
     dataset = load_pyg_data("unified_graphs.pt")
 
-    # Unified 80/20 split (random_state=42) matching tabular_ml.py
-    train_dataset, test_dataset = train_test_split(
+    # Unified 80/20 train-test split (random_state=42) matching tabular_ml.py
+    train_val_dataset, test_dataset = train_test_split(
         dataset, test_size=0.2, random_state=42
+    )
+    # 90/10 split of training pool into train and validation for proper checkpointing
+    train_dataset, val_dataset = train_test_split(
+        train_val_dataset, test_size=0.1, random_state=42
     )
 
     train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+    val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
     test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    # Fit target scaler strictly on training targets to balance scales
-    # (num_triangles can be >10,000 while clustering_coeff is in [0, 1])
+    # Fit target scaler strictly on training targets
     train_y_reg = np.vstack([d.y[:, :3].numpy() for d in train_dataset])
     target_scaler = StandardScaler()
     target_scaler.fit(train_y_reg)
@@ -163,12 +168,13 @@ def train_full_scale_gnn(epochs=150, batch_size=128):
     bce_criterion = torch.nn.BCEWithLogitsLoss()
 
     print(f"\nStarting Multi-Task GNN training on {device} for {epochs} epochs...")
-    loss_history = []
-    best_loss = float("inf")
+    train_loss_history = []
+    val_loss_history = []
+    best_val_loss = float("inf")
 
     for epoch in range(1, epochs + 1):
         model.train()
-        total_loss = 0
+        total_loss = 0.0
         for data in train_loader:
             data = data.to(device)
             optimizer.zero_grad()
@@ -183,30 +189,49 @@ def train_full_scale_gnn(epochs=150, batch_size=128):
             optimizer.step()
             total_loss += loss.item() * data.num_graphs
 
-        avg_loss = total_loss / len(train_dataset)
-        loss_history.append(avg_loss)
+        avg_train_loss = total_loss / len(train_dataset)
+        train_loss_history.append(avg_train_loss)
 
-        if avg_loss < best_loss:
-            best_loss = avg_loss
+        # Validation pass
+        model.eval()
+        val_total_loss = 0.0
+        with torch.no_grad():
+            for data in val_loader:
+                data = data.to(device)
+                out = model(data.x, data.edge_index, data.batch)
+                y_reg_scaled = (data.y[:, :3] - mean_t) / scale_t
+                loss_reg = mse_criterion(out[:, :3], y_reg_scaled)
+                loss_cls = bce_criterion(out[:, 3:], data.y[:, 3:])
+                val_total_loss += (loss_reg + loss_cls).item() * data.num_graphs
+
+        avg_val_loss = val_total_loss / len(val_dataset)
+        val_loss_history.append(avg_val_loss)
+
+        if avg_val_loss < best_val_loss:
+            best_val_loss = avg_val_loss
             torch.save(model.state_dict(), "best_gnn_model.pt")
 
         if epoch % 10 == 0 or epoch == 1:
-            print(f"Epoch {epoch:03d}/{epochs:03d}, Combined Loss: {avg_loss:.4f}")
+            print(
+                f"Epoch {epoch:03d}/{epochs:03d} | Train Loss: {avg_train_loss:.4f} | Val Loss: {avg_val_loss:.4f}"
+            )
 
-    # Plot training loss convergence curve
+    # Plot training & validation loss convergence curves
     plt.figure(figsize=(8, 5))
-    plt.plot(range(1, epochs + 1), loss_history, color="darkorange", lw=2)
+    plt.plot(range(1, epochs + 1), train_loss_history, color="darkorange", lw=2, label="Train Loss")
+    plt.plot(range(1, epochs + 1), val_loss_history, color="royalblue", lw=2, linestyle="--", label="Validation Loss")
     plt.title(
-        "Multi-Task GNN Training Loss Convergence", fontsize=14, fontweight="bold"
+        "Multi-Task GNN Training & Validation Loss Convergence", fontsize=13, fontweight="bold"
     )
     plt.xlabel("Epochs", fontsize=12)
     plt.ylabel("Combined Loss (Scaled MSE + BCE)", fontsize=12)
+    plt.legend()
     plt.grid(True, linestyle="--", alpha=0.6)
     plt.tight_layout()
     plt.savefig("Fig7_GNN_Loss_Curve.png", dpi=300)
-    plt.show()
+    plt.close()
 
-    # Load best checkpoint and evaluate on the unified test set
+    # Load best validation checkpoint and evaluate on the unified test set
     model.load_state_dict(torch.load("best_gnn_model.pt", weights_only=True))
     model.eval()
 
@@ -222,7 +247,6 @@ def train_full_scale_gnn(epochs=150, batch_size=128):
             data = data.to(device)
             out = model(data.x, data.edge_index, data.batch)
 
-            # Inverse-transform regression predictions back to original scale
             pred_reg_orig = out[:, :3] * scale_t + mean_t
 
             preds_chrom.extend(pred_reg_orig[:, 0].cpu().numpy())
@@ -234,17 +258,32 @@ def train_full_scale_gnn(epochs=150, batch_size=128):
             preds_clust.extend(pred_reg_orig[:, 2].cpu().numpy())
             targets_clust.extend(data.y[:, 2].cpu().numpy())
 
-            # Classification 1: Chromatic > 2
             probs_c = torch.sigmoid(out[:, 3]).cpu().numpy()
             probs_c_cls.extend(probs_c)
             preds_c_cls.extend((probs_c >= 0.5).astype(int))
             targets_c_cls.extend(data.y[:, 3].cpu().numpy().astype(int))
 
-            # Classification 2: Triangles > 0
             probs_t = torch.sigmoid(out[:, 4]).cpu().numpy()
             probs_t_cls.extend(probs_t)
             preds_t_cls.extend((probs_t >= 0.5).astype(int))
             targets_t_cls.extend(data.y[:, 4].cpu().numpy().astype(int))
+
+    # Measure per-graph GNN inference time grouped by n (on CPU/GPU)
+    timing_records = []
+    by_n = {}
+    for d in test_dataset:
+        by_n.setdefault(int(d.n_nodes), []).append(d)
+    with torch.no_grad():
+        for n_val in sorted(by_n.keys()):
+            loader_n = DataLoader(by_n[n_val], batch_size=len(by_n[n_val]), shuffle=False)
+            batch_data = next(iter(loader_n)).to(device)
+            t0 = time.perf_counter()
+            _ = model(batch_data.x, batch_data.edge_index, batch_data.batch)
+            if device.type == "cuda":
+                torch.cuda.synchronize()
+            dt = (time.perf_counter() - t0) / len(by_n[n_val])
+            timing_records.append({"n": n_val, "avg_gnn_time_sec": dt})
+    pd.DataFrame(timing_records).to_csv("gnn_inference_timing.csv", index=False)
 
     cls_rows = [
         get_gnn_classification_row(
