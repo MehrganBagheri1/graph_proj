@@ -1,22 +1,89 @@
-# Virtual Environments
-venv/
-env/
-.venv/
-.env/
+# Python bytecode & caches
 
-# Python Cache
 __pycache__/
-*.pyc
-*.pyo
 
-# IDEs and Editors
-.vscode/
-.idea/
+*.py[cod]
 
-# Large Datasets & Generated Data
-*.csv
+*$py.class
+
+.pytest_cache/
+
+.mypy_cache/
+
+
+
+# Virtual environments
+
+.venv/
+
+venv/
+
+env/
+
+ENV/
+
+
+
+# Jupyter Notebook checkpoints
+
+.ipynb_checkpoints/
+
+
+
+# Large generated datasets & model checkpoints (reproducible via dataset_generation.py)
+
+graph_properties_dataset.csv
+
+unified_graphs.pt
+
+runtime_benchmark.csv
+
 *.pt
 
-# OS Generated Files
+*.pth
+
+*.ckpt
+
+*.h5
+
+*.parquet
+
+*.pkl
+
+
+
+# LaTeX auxiliary build files
+
+*.aux
+
+*.bbl
+
+*.blg
+
+*.fdb_latexmk
+
+*.fls
+
+*.log
+
+*.out
+
+*.synctex.gz
+
+*.toc
+
+
+
+# OS & IDE files
+
 .DS_Store
+
 Thumbs.db
+
+.vscode/
+
+.idea/
+
+*.swp
+
+*.swo
