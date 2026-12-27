@@ -1,0 +1,10 @@
+Target,Model,Corr_Mean,Corr_Std,RMSE_Mean,RMSE_Std,MAE_Mean,MAE_Std
+chromatic_number,HistGradientBoosting,0.9941,0.0001,0.4247,0.0025,0.3156,0.0017
+chromatic_number,MLP,0.9942,0.0001,0.4207,0.0016,0.3267,0.0032
+chromatic_number,Random Forest,0.9929,0.0001,0.4623,0.0027,0.3053,0.0016
+clustering_coeff,HistGradientBoosting,0.9867,0.0005,0.0393,0.0007,0.0205,0.0002
+clustering_coeff,MLP,0.9865,0.0003,0.0396,0.0004,0.0205,0.0002
+clustering_coeff,Random Forest,0.983,0.0004,0.0443,0.0005,0.0222,0.0002
+num_triangles,HistGradientBoosting,0.9999,0.0,27.9525,0.4412,13.9712,0.1356
+num_triangles,MLP,0.9999,0.0001,22.1499,1.7386,15.2088,1.5496
+num_triangles,Random Forest,1.0,0.0,14.0244,0.0904,8.7386,0.0256

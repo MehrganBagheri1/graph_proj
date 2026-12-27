@@ -1,0 +1,19 @@
+Architecture,Params,Train_s,Inf_ms,Target,Corr,RMSE,MAE,RAE (%)
+GIN (Uniform x=1),23560,307.81,0.03843,chromatic_number,0.9916,0.5297,0.3908,12.6083
+GIN (Uniform x=1),23560,307.81,0.03843,num_triangles,0.9987,128.5423,71.1121,5.147
+GIN (Uniform x=1),23560,307.81,0.03843,clustering_coeff,0.9874,0.0383,0.0227,11.0409
+GIN + Degree Features,23688,295.86,0.03596,chromatic_number,0.9942,0.4227,0.3246,10.4728
+GIN + Degree Features,23688,295.86,0.03596,num_triangles,0.9999,30.511,22.6388,1.6386
+GIN + Degree Features,23688,295.86,0.03596,clustering_coeff,0.9894,0.035,0.0191,9.2928
+GCN (Uniform x=1),11077,305.42,0.03866,chromatic_number,0.9785,0.8814,0.6977,22.51
+GCN (Uniform x=1),11077,305.42,0.03866,num_triangles,0.9911,312.1613,173.7439,12.5754
+GCN (Uniform x=1),11077,305.42,0.03866,clustering_coeff,0.9597,0.0815,0.0619,30.1106
+GraphSAGE (Uniform x=1),19333,244.39,0.04361,chromatic_number,0.5454,3.2729,2.5138,81.107
+GraphSAGE (Uniform x=1),19333,244.39,0.04361,num_triangles,0.5728,1703.3342,1034.7376,74.8932
+GraphSAGE (Uniform x=1),19333,244.39,0.04361,clustering_coeff,0.4018,0.2208,0.1864,90.5925
+GAT (Uniform x=1),11461,348.18,0.04267,chromatic_number,0.5064,22195.3379,20379.7976,657549.8519
+GAT (Uniform x=1),11461,348.18,0.04267,num_triangles,0.5336,18101631.1363,16619472.3161,1202900.2261
+GAT (Uniform x=1),11461,348.18,0.04267,clustering_coeff,0.0461,934.5534,858.1808,417180.1276
+PNA (Uniform x=1),139144,705.03,0.06425,chromatic_number,0.9933,0.4673,0.3593,11.5923
+PNA (Uniform x=1),139144,705.03,0.06425,num_triangles,0.9996,84.6947,56.8943,4.1179
+PNA (Uniform x=1),139144,705.03,0.06425,clustering_coeff,0.9907,0.0334,0.0209,10.148

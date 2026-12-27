@@ -1,0 +1,7 @@
+Split_Strategy,Model,Target,Corr,RMSE,MAE,RAE (%)
+Random 80/20 Split,HistGradientBoosting,chromatic_number,0.9941,0.4246,0.3164,10.21
+Random 80/20 Split,HistGradientBoosting,num_triangles,0.9999,27.3774,13.8941,1.0056
+Random 80/20 Split,HistGradientBoosting,clustering_coeff,0.9865,0.0395,0.0206,9.9928
+Isomorphism-Aware Group Split,HistGradientBoosting,chromatic_number,0.9943,0.4165,0.3111,10.0271
+Isomorphism-Aware Group Split,HistGradientBoosting,num_triangles,0.9999,27.734,13.9601,1.0126
+Isomorphism-Aware Group Split,HistGradientBoosting,clustering_coeff,0.9861,0.0405,0.021,10.0582

@@ -1,0 +1,4 @@
+Model,Dataset_Exact_Label_Time_s,Dataset_Feature_Ext_Time_s,Preprocessing_Time_s,Model_Training_Time_s,Inference_Per_Graph_ms,Total_Offline_Cost_s,BreakEven_Graphs_at_n50
+HistGradientBoosting,1759.78,11.89,0.0158,0.3,0.00081,1771.99,9526
+Random Forest,1759.78,11.89,0.0158,2.97,0.00228,1774.66,9541
+MLP,1759.78,11.89,0.0158,4.19,0.00033,1775.88,9547

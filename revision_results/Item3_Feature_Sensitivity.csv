@@ -1,0 +1,15 @@
+Feature,Fraction_Graphs_Changed,Mean_Std_Across_Permutations,Max_Std_Across_Permutations,Permutation_Invariant
+n,0.0,0.0,0.0,Yes
+nnz,0.0,0.0,0.0,Yes
+avg_nnz,0.0,0.0,0.0,Yes
+tril_nnz,0.0,0.0,0.0,Yes
+nc,0.0,0.0,0.0,Yes
+r,0.0,0.0,0.0,Yes
+F,0.0,0.0,0.0,Yes
+lowband,0.918,0.6952,3.0332,No
+upband,0.918,0.6952,3.0332,No
+maxband,0.045,0.0246,1.3565,No
+S,0.0,0.0,0.0,Yes
+l,0.0,0.0,0.0,Yes
+max_S,0.0,0.0,0.0,Yes
+min_S,0.0,0.0,0.0,Yes

@@ -1,0 +1,16 @@
+Target,Model,Seed,Corr,RMSE,MAE,RAE (%)
+chromatic_number,GIN Multi-Task,42,0.9919,0.51,0.3837,12.3791
+num_triangles,GIN Multi-Task,42,0.9989,108.4317,73.8171,5.3428
+clustering_coeff,GIN Multi-Task,42,0.9881,0.0371,0.022,10.709
+chromatic_number,GIN Multi-Task,123,0.9921,0.4922,0.3688,11.8069
+num_triangles,GIN Multi-Task,123,0.999,98.5992,62.6933,4.4891
+clustering_coeff,GIN Multi-Task,123,0.9877,0.0379,0.0222,10.6937
+chromatic_number,GIN Multi-Task,456,0.991,0.5213,0.3912,12.6122
+num_triangles,GIN Multi-Task,456,0.9991,95.252,54.8041,3.9731
+clustering_coeff,GIN Multi-Task,456,0.9873,0.0387,0.0234,11.3324
+chromatic_number,GIN Multi-Task,789,0.9917,0.5058,0.3806,12.2913
+num_triangles,GIN Multi-Task,789,0.999,91.3783,56.3698,4.1
+clustering_coeff,GIN Multi-Task,789,0.9875,0.039,0.0239,11.5602
+chromatic_number,GIN Multi-Task,2024,0.9916,0.5043,0.3789,12.2441
+num_triangles,GIN Multi-Task,2024,0.9993,79.0502,47.5659,3.4506
+clustering_coeff,GIN Multi-Task,2024,0.9877,0.0384,0.0232,11.2393

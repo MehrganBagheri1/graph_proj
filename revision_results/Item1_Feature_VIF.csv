@@ -1,0 +1,15 @@
+Feature,R2_with_Others,VIF
+n,0.999848,6597.2
+nnz,1.0,Inf (Exact Collinearity)
+avg_nnz,0.998366,612.0
+tril_nnz,1.0,Inf (Exact Collinearity)
+nc,0.999442,1792.93
+r,0.928751,14.04
+F,0.998699,768.68
+lowband,1.0,Inf (Exact Collinearity)
+upband,1.0,Inf (Exact Collinearity)
+maxband,0.999831,5925.16
+S,1.0,Inf (Exact Collinearity)
+l,1.0,Inf (Exact Collinearity)
+max_S,0.9898,98.04
+min_S,0.984114,62.95

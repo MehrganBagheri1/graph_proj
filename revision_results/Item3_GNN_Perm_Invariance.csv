@@ -1,0 +1,2 @@
+Model,Sample_Graphs,Perms_Per_Graph,Max_Abs_Diff_Chrom,Max_Abs_Diff_Tri,Max_Abs_Diff_Clust,Strictly_Permutation_Invariant
+GIN Multi-Task,200,5,8.344650268554688e-07,9.5367431640625e-07,9.5367431640625e-07,Yes (Floating-Point Tolerance)

@@ -1,0 +1,5 @@
+Model,Task,Weighting,TP,TN,FP,FN,Accuracy,Balanced_Acc,MCC,ROC_AUC,PR_AUC_Majority,PR_AUC_Minority,Minority_Prec,Minority_Rec,Minority_F1
+GIN Multi-Task,Chromatic > 2,Balanced (pos_weight),17529,307,8,473,0.9737,0.9742,0.6106,0.9971,0.9999,0.8853,0.3936,0.9746,0.5607
+GIN Single-Task,Chromatic > 2,None,17993,231,84,9,0.9949,0.8664,0.8378,0.9976,1.0,0.9228,0.9625,0.7333,0.8324
+GIN Multi-Task,Triangles > 0,Balanced (pos_weight),17291,390,8,628,0.9653,0.9724,0.6013,0.9954,0.9999,0.8436,0.3831,0.9799,0.5508
+GIN Single-Task,Triangles > 0,None,17876,304,94,43,0.9925,0.8807,0.8143,0.9969,0.9999,0.9144,0.8761,0.7638,0.8161

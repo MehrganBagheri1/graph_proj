@@ -1,0 +1,4 @@
+Target,Model,Corr_Mean,Corr_Std,RMSE_Mean,RMSE_Std,MAE_Mean,MAE_Std
+chromatic_number,GIN Multi-Task,0.9917,0.0004,0.5067,0.0105,0.3806,0.0081
+clustering_coeff,GIN Multi-Task,0.9877,0.0003,0.0382,0.0007,0.0229,0.0008
+num_triangles,GIN Multi-Task,0.9991,0.0002,94.5423,10.7226,59.05,9.8544

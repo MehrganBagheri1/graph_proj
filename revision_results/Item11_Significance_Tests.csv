@@ -1,0 +1,10 @@
+Target,Model_A,Model_B,RMSE_A_Mean,RMSE_B_Mean,Paired_t_stat,Paired_t_pvalue,Wilcoxon_pvalue
+chromatic_number,HistGradientBoosting,Random Forest,0.4247,0.4623,-47.827,0.0,0.0625
+chromatic_number,HistGradientBoosting,MLP,0.4247,0.4207,5.0157,0.00741,0.0625
+chromatic_number,Random Forest,MLP,0.4623,0.4207,47.1587,0.0,0.0625
+num_triangles,HistGradientBoosting,Random Forest,27.9525,14.0244,62.3594,0.0,0.0625
+num_triangles,HistGradientBoosting,MLP,27.9525,22.1499,8.327,0.00114,0.0625
+num_triangles,Random Forest,MLP,14.0244,22.1499,-9.9381,0.00058,0.0625
+clustering_coeff,HistGradientBoosting,Random Forest,0.0393,0.0443,-25.9578,1e-05,0.0625
+clustering_coeff,HistGradientBoosting,MLP,0.0393,0.0396,-1.2902,0.2665,0.375
+clustering_coeff,Random Forest,MLP,0.0443,0.0396,23.2137,2e-05,0.0625

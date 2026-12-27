@@ -1,0 +1,8 @@
+Graph,V,E,True_Chi,Pred_Chi,True_Tri,Pred_Tri,True_Clust,Pred_Clust
+"Karate Club (Social, n=34)",34,78,5,5.95,1821,424.24,0.5706,0.1651
+"Florentine Families (Social, n=15)",15,20,3,3.04,3,3.6,0.16,0.1393
+"Davis Southern Women (Social, n=32)",32,89,2,4.02,0,31.46,0.0,0.1963
+"Krackhardt Kite (Social, n=10)",10,18,4,3.5,11,7.69,0.52,0.392
+"Petersen Graph (Structured, n=10)",10,15,3,2.94,0,1.93,0.0,0.1683
+"Tutte Graph (Structured, n=46)",46,69,3,2.83,0,2.21,0.0,0.0291
+"Les Miserables (Co-appearance, n=77)",77,254,10,7.24,55513,1634.73,0.5731,0.1054

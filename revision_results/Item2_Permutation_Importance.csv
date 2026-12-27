@@ -1,0 +1,85 @@
+Target,Model,Feature,Perm_Importance_Mean,Perm_Importance_Std
+chromatic_number,HistGradientBoosting,n,0.00047,5e-05
+chromatic_number,HistGradientBoosting,nnz,0.00324,0.00063
+chromatic_number,HistGradientBoosting,avg_nnz,1.71568,0.00666
+chromatic_number,HistGradientBoosting,tril_nnz,0.0,0.0
+chromatic_number,HistGradientBoosting,nc,0.00021,7e-05
+chromatic_number,HistGradientBoosting,r,0.57645,0.00386
+chromatic_number,HistGradientBoosting,F,0.0,0.0
+chromatic_number,HistGradientBoosting,lowband,0.00338,0.00025
+chromatic_number,HistGradientBoosting,upband,0.0,0.0
+chromatic_number,HistGradientBoosting,maxband,0.0,0.0
+chromatic_number,HistGradientBoosting,S,0.70852,0.00596
+chromatic_number,HistGradientBoosting,l,0.0,0.0
+chromatic_number,HistGradientBoosting,max_S,0.29675,0.00382
+chromatic_number,HistGradientBoosting,min_S,1.71189,0.01865
+chromatic_number,Random Forest,n,-0.00224,0.00012
+chromatic_number,Random Forest,nnz,-0.01188,0.00058
+chromatic_number,Random Forest,avg_nnz,1.22892,0.00654
+chromatic_number,Random Forest,tril_nnz,-0.01142,0.00049
+chromatic_number,Random Forest,nc,-0.00102,0.00019
+chromatic_number,Random Forest,r,0.25144,0.00577
+chromatic_number,Random Forest,F,-0.0113,0.00022
+chromatic_number,Random Forest,lowband,-0.00767,0.00019
+chromatic_number,Random Forest,upband,-0.00763,0.00034
+chromatic_number,Random Forest,maxband,-0.0024,0.00023
+chromatic_number,Random Forest,S,0.28637,0.0047
+chromatic_number,Random Forest,l,0.26944,0.00496
+chromatic_number,Random Forest,max_S,0.03161,0.0026
+chromatic_number,Random Forest,min_S,2.43554,0.02324
+num_triangles,HistGradientBoosting,n,12.38227,0.77143
+num_triangles,HistGradientBoosting,nnz,53.22432,0.9249
+num_triangles,HistGradientBoosting,avg_nnz,2838.14842,11.63805
+num_triangles,HistGradientBoosting,tril_nnz,0.0,0.0
+num_triangles,HistGradientBoosting,nc,0.0,0.0
+num_triangles,HistGradientBoosting,r,44.74413,1.28063
+num_triangles,HistGradientBoosting,F,0.0,0.0
+num_triangles,HistGradientBoosting,lowband,2.46745,0.29334
+num_triangles,HistGradientBoosting,upband,0.0,0.0
+num_triangles,HistGradientBoosting,maxband,0.0,0.0
+num_triangles,HistGradientBoosting,S,16.20706,0.45824
+num_triangles,HistGradientBoosting,l,0.0,0.0
+num_triangles,HistGradientBoosting,max_S,52.69685,1.0891
+num_triangles,HistGradientBoosting,min_S,2.64879,0.1398
+num_triangles,Random Forest,n,-0.05181,0.01018
+num_triangles,Random Forest,nnz,-0.06709,0.01285
+num_triangles,Random Forest,avg_nnz,2974.20959,12.20089
+num_triangles,Random Forest,tril_nnz,-0.05982,0.02204
+num_triangles,Random Forest,nc,-0.05106,0.01362
+num_triangles,Random Forest,r,0.00836,0.01624
+num_triangles,Random Forest,F,-0.10371,0.01795
+num_triangles,Random Forest,lowband,0.05036,0.02191
+num_triangles,Random Forest,upband,0.01522,0.02834
+num_triangles,Random Forest,maxband,-0.06698,0.01024
+num_triangles,Random Forest,S,-0.00979,0.01301
+num_triangles,Random Forest,l,-0.01598,0.01723
+num_triangles,Random Forest,max_S,2.76705,0.10038
+num_triangles,Random Forest,min_S,6.29432,0.12259
+clustering_coeff,HistGradientBoosting,n,0.00166,5e-05
+clustering_coeff,HistGradientBoosting,nnz,0.00647,0.00025
+clustering_coeff,HistGradientBoosting,avg_nnz,0.00103,0.00017
+clustering_coeff,HistGradientBoosting,tril_nnz,0.0,0.0
+clustering_coeff,HistGradientBoosting,nc,0.00622,0.00046
+clustering_coeff,HistGradientBoosting,r,0.19782,0.00139
+clustering_coeff,HistGradientBoosting,F,0.0,0.0
+clustering_coeff,HistGradientBoosting,lowband,0.0001,7e-05
+clustering_coeff,HistGradientBoosting,upband,0.0,0.0
+clustering_coeff,HistGradientBoosting,maxband,-7e-05,4e-05
+clustering_coeff,HistGradientBoosting,S,0.09678,0.00101
+clustering_coeff,HistGradientBoosting,l,0.0,0.0
+clustering_coeff,HistGradientBoosting,max_S,0.03099,0.00045
+clustering_coeff,HistGradientBoosting,min_S,0.01659,0.00069
+clustering_coeff,Random Forest,n,-0.00028,2e-05
+clustering_coeff,Random Forest,nnz,-0.00035,5e-05
+clustering_coeff,Random Forest,avg_nnz,0.00071,0.0001
+clustering_coeff,Random Forest,tril_nnz,-0.00045,4e-05
+clustering_coeff,Random Forest,nc,0.00105,0.00022
+clustering_coeff,Random Forest,r,0.13698,0.00096
+clustering_coeff,Random Forest,F,-0.00032,6e-05
+clustering_coeff,Random Forest,lowband,-0.00151,6e-05
+clustering_coeff,Random Forest,upband,-0.00138,9e-05
+clustering_coeff,Random Forest,maxband,-0.00035,0.00011
+clustering_coeff,Random Forest,S,0.05149,0.00061
+clustering_coeff,Random Forest,l,0.05828,0.00065
+clustering_coeff,Random Forest,max_S,0.01917,0.00039
+clustering_coeff,Random Forest,min_S,0.01627,0.00063

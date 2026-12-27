@@ -207,14 +207,14 @@ def train_and_eval_gnn(
     te_loader = DataLoader(test_ds, batch_size=batch_size, shuffle=False)
 
     # Target scaling strictly on training split
-    tr_y_reg = np.vstack([d.y[:, :3].numpy() for d in tr_ds])
+    tr_y_reg = np.vstack([d.y[:, :3].cpu().numpy() for d in tr_ds])
     scaler = StandardScaler().fit(tr_y_reg)
     mean_t = torch.tensor(scaler.mean_, dtype=torch.float, device=DEVICE)
     scale_t = torch.tensor(scaler.scale_, dtype=torch.float, device=DEVICE)
 
     # Class imbalance weights if requested (weighting minority class 0 vs majority class 1)
     if use_pos_weight:
-        tr_y_cls = np.vstack([d.y[:, 3:].numpy() for d in tr_ds])
+        tr_y_cls = np.vstack([d.y[:, 3:].cpu().numpy() for d in tr_ds])
         neg_cnt = np.sum(tr_y_cls == 0, axis=0)
         pos_cnt = np.maximum(1.0, np.sum(tr_y_cls == 1, axis=0))
         pw = torch.tensor(neg_cnt / pos_cnt, dtype=torch.float, device=DEVICE)
@@ -603,7 +603,7 @@ def main():
     max_diffs = np.zeros(5)
     with torch.no_grad():
         for g_i in sample_te:
-            d_orig = ds_const[g_i].to(DEVICE)
+            d_orig = ds_const[g_i].clone().to(DEVICE)
             b = torch.zeros(d_orig.num_nodes, dtype=torch.long, device=DEVICE)
             out_orig = gin_model(d_orig.x, d_orig.edge_index, b).cpu().numpy()[0]
             for _ in range(5):

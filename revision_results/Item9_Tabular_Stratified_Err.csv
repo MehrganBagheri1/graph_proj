@@ -1,0 +1,19 @@
+Stratification,Bin,Count,Target,Model,Corr,RMSE,MAE,RAE (%)
+Graph Size,Small [4-15],3447,chromatic_number,HistGradientBoosting,0.9661,0.435,0.3372,25.0339
+Graph Size,Medium [16-30],6332,chromatic_number,HistGradientBoosting,0.9875,0.4483,0.3329,14.3577
+Graph Size,Large [31-50],8538,chromatic_number,HistGradientBoosting,0.9955,0.4016,0.2959,8.455
+Graph Density,Sparse (S<0.33),5580,chromatic_number,HistGradientBoosting,0.9568,0.3166,0.2165,25.5506
+Graph Density,Medium (0.33<=S<0.66),8135,chromatic_number,HistGradientBoosting,0.9836,0.3915,0.3102,17.7515
+Graph Density,Dense (S>=0.66),4602,chromatic_number,HistGradientBoosting,0.9883,0.5701,0.4485,14.6824
+Graph Size,Small [4-15],3447,num_triangles,Random Forest,0.9994,2.0971,1.4777,3.4364
+Graph Size,Medium [16-30],6332,num_triangles,Random Forest,0.9999,7.5005,5.339,1.4343
+Graph Size,Large [31-50],8538,num_triangles,Random Forest,1.0,19.6244,14.2574,0.7087
+Graph Density,Sparse (S<0.33),5580,num_triangles,Random Forest,0.998,7.232,4.5565,5.7673
+Graph Density,Medium (0.33<=S<0.66),8135,num_triangles,Random Forest,0.9999,16.1434,10.4533,1.3787
+Graph Density,Dense (S>=0.66),4602,num_triangles,Random Forest,1.0,16.4651,10.9011,0.4313
+Graph Size,Small [4-15],3447,clustering_coeff,HistGradientBoosting,0.9553,0.0777,0.0514,23.0497
+Graph Size,Medium [16-30],6332,clustering_coeff,HistGradientBoosting,0.9915,0.0311,0.0198,9.675
+Graph Size,Large [31-50],8538,clustering_coeff,HistGradientBoosting,0.9982,0.0139,0.0087,4.3468
+Graph Density,Sparse (S<0.33),5580,clustering_coeff,HistGradientBoosting,0.8333,0.0562,0.0361,43.7703
+Graph Density,Medium (0.33<=S<0.66),8135,clustering_coeff,HistGradientBoosting,0.9434,0.0363,0.0186,20.2608
+Graph Density,Dense (S>=0.66),4602,clustering_coeff,HistGradientBoosting,0.9918,0.0083,0.0052,9.5177

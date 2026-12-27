@@ -1,0 +1,4 @@
+Split,Model,Target,Corr,RMSE,MAE,RAE (%)
+Isomorphism-Aware Group Split,GIN Multi-Task,chromatic_number,0.9923,0.4843,0.3706,11.9442
+Isomorphism-Aware Group Split,GIN Multi-Task,num_triangles,0.9993,78.4137,52.5815,3.814
+Isomorphism-Aware Group Split,GIN Multi-Task,clustering_coeff,0.9865,0.04,0.0231,11.0622
