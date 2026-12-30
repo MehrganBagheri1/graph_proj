@@ -436,7 +436,8 @@ def run_item3_permutation_invariance(df, raw_graphs):
             max_diff = np.max(np.abs(preds_k - pred_orig[None, :]), axis=0)
 
             r_o, rmse_o, mae_o, _ = reg_metrics(y_sample, pred_orig)
-            r_p, rmse_p, mae_p, _ = reg_metrics(y_sample, preds_k[0])
+            # Mean RMSE over all K relabelings (not only the first one)
+            rmse_p = round(float(np.mean([reg_metrics(y_sample, pk)[1] for pk in preds_k])), 4)
             model_rows.append(
                 {
                     "Target": target,
@@ -454,8 +455,8 @@ def run_item3_permutation_invariance(df, raw_graphs):
 # =====================================================================
 # ITEM 4: Isomorphism-Aware Data Leakage Audit & Group Split Comparison
 # =====================================================================
-def run_item4_isomorphism_leakage(df, raw_graphs):
-    print("\n--- [Item 4] Isomorphism Leakage Audit (WL-Hash Grouping) ---")
+def compute_wl_hashes(raw_graphs):
+    """WL graph hash of every graph, in dataset order."""
     wl_hashes = []
     for item in raw_graphs:
         n = int(item["n"])
@@ -466,11 +467,13 @@ def run_item4_isomorphism_leakage(df, raw_graphs):
         G.add_edges_from(edges)
         wl_hashes.append(nx.weisfeiler_lehman_graph_hash(G, iterations=3))
 
-    wl_hashes = np.array(wl_hashes)
-    n_unique_wl = len(np.unique(wl_hashes))
+    return np.array(wl_hashes)
 
-    # Save WL hashes for downstream GNN script (exp3) so both use the exact same groups
-    np.save("wl_hashes.npy", wl_hashes)
+
+def run_item4_isomorphism_leakage(df, raw_graphs):
+    print("\n--- [Item 4] Isomorphism Leakage Audit (WL-Hash Grouping) ---")
+    wl_hashes = compute_wl_hashes(raw_graphs)
+    n_unique_wl = len(np.unique(wl_hashes))
 
     # Check leakage in original random 80/20 split (random_state=42)
     idx = np.arange(len(df))
@@ -494,7 +497,7 @@ def run_item4_isomorphism_leakage(df, raw_graphs):
                     100.0 * n_leaked / len(te_rand), 4
                 ),
                 "Group_Split_Test_Size": len(te_grp),
-                "Group_Split_WL_Overlap_Count": 0,
+                "Group_Split_WL_Overlap_Count": int(np.isin(wl_hashes[te_grp], wl_hashes[tr_grp]).sum()),
             }
         ]
     )

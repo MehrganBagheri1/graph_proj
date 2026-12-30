@@ -1,4 +1,5 @@
 import multiprocessing as mp
+import os
 import random
 import time
 import networkx as nx
@@ -283,13 +284,22 @@ def generate_dataset(num_samples=100000, min_n=4, max_n=50, seed=42, num_workers
     seen_keys = set()
     dup_count = 0
 
+    total_label_time = 0.0
+    total_feature_time = 0.0
+
     print(f"Generating {num_samples} candidate graphs (n in [{min_n}, {max_n}]) using {num_workers} workers...")
     with mp.Pool(processes=num_workers) as pool:
         for tab_row, g_item, t_row in tqdm(
-            pool.imap_unordered(_worker_generate, tasks, chunksize=100),
+            # imap (not imap_unordered) keeps the task order, so the dataset order and
+            # every random split derived from it are the same on every run.
+            pool.imap(_worker_generate, tasks, chunksize=100),
             total=num_samples,
             desc="Generating Unified Dataset",
         ):
+            # Offline cost counts every candidate, including later-removed duplicates
+            total_label_time += t_row[1] + t_row[2] + t_row[3]
+            total_feature_time += t_row[4]
+
             # Deduplicate using rounded feature/target signature to prevent train-test overlap
             key = tuple(round(float(v), 8) for v in tab_row)
             if key in seen_keys:
@@ -305,6 +315,22 @@ def generate_dataset(num_samples=100000, min_n=4, max_n=50, seed=42, num_workers
 
     df = pd.DataFrame(tabular_data, columns=columns)
     df.to_csv("graph_properties_dataset.csv", index=False)
+
+    # Graphs that share all 14 features (targets then necessarily differ after deduplication)
+    collisions = int(df[columns[:14]].round(8).duplicated(keep=False).sum())
+    pd.DataFrame(
+        [
+            {
+                "Generated": num_samples,
+                "Duplicates_Removed": dup_count,
+                "Retained": len(df),
+                "Feature_Collision_Instances": collisions,
+                "Label_Time_All_s": round(total_label_time, 2),
+                "Feature_Time_All_s": round(total_feature_time, 2),
+            }
+        ]
+    ).to_csv("dataset_summary.csv", index=False)
+    print(f"Feature-collision instances: {collisions}")
     torch.save(graph_data, "unified_graphs.pt")
 
     df_time = pd.DataFrame(
@@ -320,4 +346,4 @@ def generate_dataset(num_samples=100000, min_n=4, max_n=50, seed=42, num_workers
 
 
 if __name__ == "__main__":
-    generate_dataset(num_samples=100000, min_n=4, max_n=50)
+    generate_dataset(num_samples=int(os.environ.get("GRAPH_SAMPLES", 100000)), min_n=4, max_n=50)

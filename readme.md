@@ -16,9 +16,9 @@ This repository provides a reproducible dual-paradigm framework comparing:
 1. **Adjacency-Matrix Tabular Machine Learning** (9 classical classifiers & 7 regressors over 14 matrix descriptors, plus invariant 11-feature and compact 6-feature subsets), and
 2. **End-to-End Graph Neural Networks (GNNs)** (Multi-Task GIN, GIN+Degree, GCN, GraphSAGE, GAT, PNA, Regression-Only Multi-Task GIN, and Single-Task GIN).
 
-Both benchmarks reported in the paper run on the **same unified dataset**:
+The codebase covers both benchmarks reported in the paper:
 - **Primary Benchmark (`primary_benchmark/`, Section 4):** $91{,}585$ deduplicated random graph instances ($|V| \in [4, 50]$, `seed=42`, $\tau \sim \mathcal{U}(0.1, 0.9)$) labeled via exact bitmask DSATUR branch-and-bound, exact matrix trace cubed, and exact local clustering coefficient.
-- **Diagnostic & Robustness Suite (`diagnostic_suite/`, Section 5):** Conducted on the same $91{,}585$-graph benchmark ($73{,}268$ train / $18{,}317$ test), covering feature multicollinearity (VIF), leave-group-out ablation, Permutation Importance & TreeSHAP (for HistGradientBoosting), vertex permutation invariance ($PAP^T$), Weisfeiler–Lehman (WL) isomorphism-aware splitting (0% leakage), 6-architecture GNN comparisons, Multi-Task vs. Single-Task ablations, imbalanced minority-class diagnostics, size/density stratified error analysis, size extrapolation ($[4,30] \to [31,50]$), zero-shot real-world unweighted graphs, 5-seed statistical validation, and computational break-even analysis.
+- **Diagnostic Suite (`diagnostic_suite/`, Section 5):** analyses on the same 91,585 graphs: feature collinearity (VIF), group ablation, permutation importance and SHAP, vertex permutation invariance, Weisfeiler–Lehman (WL) group splitting, six GNN configurations, multi-task ablation, class imbalance, stratified errors, size extrapolation, benchmark graphs, five-seed validation and break-even analysis.
 
 ---
 
@@ -33,8 +33,8 @@ Both benchmarks reported in the paper run on the **same unified dataset**:
 │   ├── gnn_model.py                    # Primary Multi-Task GIN (150 epochs, Tables 3–7 & Fig. 3)
 │   └── visualizations_and_analysis.py  # Dataset distribution, RF scatter plots, and runtime curves
 │
-├── diagnostic_suite/                   # Section 5: 91,585-graph diagnostic analyses (31 sheets)
-│   ├── revision_logger.py              # Environment & multi-sheet Excel/CSV logger
+├── diagnostic_suite/                   # Section 5: Diagnostic analyses on the 91,585 graphs
+│   ├── revision_logger.py              # Environment & multi-sheet Excel logger
 │   ├── exp1_feature_and_leakage_analysis.py  # VIF, ablation, Perm. Imp., SHAP, PAP^T, WL split
 │   ├── exp2_tabular_extended.py        # Imbalance metrics, stratified errors, OOD, 5-seed, break-even
 │   └── exp3_gnn_comprehensive.py       # 6 GNN architectures, MT ablation, WL split, 5-seed GIN, OOD
@@ -51,13 +51,12 @@ Both benchmarks reported in the paper run on the **same unified dataset**:
 │   ├── Fig_Rev3_Stratified_Error.png
 │   └── Fig_Time_Improvement.png
 │
-├── results/                            # Consolidated Excel summaries
+├── results/                            # Summary spreadsheets and final evaluation tables
 │   ├── Evaluation_Results_Summary.xlsx # Primary 91,585-graph benchmark results (Section 4)
-│   └── Revision_Results_Summary.xlsx   # Full 91,585-graph diagnostic suite (31 sheets, Section 5)
+│   └── Revision_Results_Summary.xlsx   # 91,585-graph diagnostic suite results (Section 5)
 │
-├── revision_results/                   # Individual CSV outputs for all 31 diagnostic sheets
 ├── requirements.txt                    # Python dependencies
-├── .gitignore                          # Excludes generated datasets, caches, checkpoints, and build files
+├── .gitignore                          # Excludes generated datasets, checkpoints, and build artifacts
 └── README.md
 ```
 
@@ -65,19 +64,19 @@ Both benchmarks reported in the paper run on the **same unified dataset**:
 
 ## Installation
 
-The diagnostic suite was executed on **Windows 11 (AMD64)**, **Intel 16-core CPU**, **NVIDIA GeForce RTX 3060 Laptop GPU (CUDA 12.4)**, **Python 3.12.3**, `torch 2.6.0+cu124`, `torch_geometric 2.8.1`, `scikit-learn 1.9.1`, `networkx 3.7`, and `shap 0.54.1`.
+Python 3.10+ is recommended (the paper's diagnostic suite was executed on Python 3.12.3 with PyTorch 2.6.0+cu124 and PyTorch Geometric 2.8.1).
 
 ```bash
 # 1. Create and activate a virtual environment
-python -m venv venv
-source venv/bin/activate        # Linux / macOS
-# venv\Scripts\activate.bat     # Windows
+python -m venv .venv
+source .venv/bin/activate        # Linux / macOS
+# .venv\Scripts\activate         # Windows
 
 # 2. Install dependencies
 pip install -r requirements.txt
 ```
 
-> **Note on PyTorch & PyTorch Geometric:** For CUDA-enabled GPUs, install the matching `torch` and `torch-geometric` wheels from [PyTorch](https://www.google.com/search?q=https%3A%2F%2Fpytorch.org%2Fget-started%2Flocally%2F) and [PyG](https://www.google.com/search?q=https%3A%2F%2Fpytorch-geometric.readthedocs.io%2Fen%2Flatest%2Finstall%2Finstallation.html) before running `pip install -r requirements.txt`.
+> **Note on PyTorch & PyTorch Geometric:** If you are using a CUDA-enabled GPU, install the matching `torch` and `torch-geometric` wheels from the [PyTorch](https://www.google.com/search?q=https%3A%2F%2Fpytorch.org%2Fget-started%2Flocally%2F) and [PyG](https://www.google.com/search?q=https%3A%2F%2Fpytorch-geometric.readthedocs.io%2Fen%2Flatest%2Finstall%2Finstallation.html) installation guides before running `pip install -r requirements.txt`.
 
 ---
 
@@ -104,11 +103,11 @@ python primary_benchmark/visualizations_and_analysis.py
 
 ### 2. Diagnostic & Robustness Suite ($N = 91{,}585$, Section 5)
 
-Run the three diagnostic scripts sequentially from the repository root (`exp2` imports helpers from `exp1`, and `exp3` imports helpers from `exp2`; controlled GNN comparisons use up to `80` epochs with early stopping):
+Run the three diagnostic scripts sequentially from the repository root (note that `exp2` imports helpers from `exp1`, and `exp3` imports helpers from `exp2`):
 
 ```bash
 # Experiment 1: Correlation/VIF, subset & group ablation, Permutation Importance,
-# TreeSHAP (HistGradientBoosting), vertex permutation invariance (PAP^T), and WL leakage audit
+# TreeSHAP, vertex permutation invariance (PAP^T), and WL isomorphism leakage audit
 python diagnostic_suite/exp1_feature_and_leakage_analysis.py
 
 # Experiment 2: Imbalanced classification (Balanced Acc, MCC, PR-AUC, class weighting),
@@ -120,7 +119,19 @@ python diagnostic_suite/exp2_tabular_extended.py
 python diagnostic_suite/exp3_gnn_comprehensive.py
 ```
 
-All 31 diagnostic outputs are saved as CSV files under `revision_results/` and logged to `Revision_Results_Summary.xlsx`.
+All diagnostic outputs are automatically logged to `Revision_Results_Summary.xlsx`.
+
+---
+
+### Running everything
+
+```bash
+python run_all.py --smoke   # quick check that all steps run (numbers are meaningless)
+python run_all.py           # full run; older outputs are moved to old_outputs/
+```
+
+The findings and the files in `results/` and `revision_results/` below come from the earlier
+version of the code and must be regenerated with `run_all.py`.
 
 ---
 
@@ -134,15 +145,15 @@ All 31 diagnostic outputs are saved as CSV files under `revision_results/` and l
 | Binary $T(G) > 0$ | **GIN Multi-Task** | Acc `99.15%`, MCC `0.7845` | Linear SVM `98.86%`, MCC `0.7084` |
 | Regression $\chi(G)$ | **MLP (Tabular)** | $r = 0.9942$, RMSE `0.4196` | HistGradientBoosting RMSE `0.4246` |
 | Regression $T(G)$ | **Random Forest** | $r = 1.0000$, RMSE `14.1346` | MLP RMSE `20.2091`; GIN RMSE `90.0963` |
-| Regression $C(G)$ | **GIN Multi-Task / HGB** | GIN `0.0387` vs. HGB `0.0395` | Comparable ($0.0008$ gap); GIN leads 5-seed (`0.0382 ± 0.0007` vs. `0.0393 ± 0.0007`) |
+| Regression $C(G)$ | **GIN Multi-Task / HGB** | GIN `0.0387` vs. HGB `0.0395` | Five-seed: GIN `0.0382 ± 0.0007`, HGB `0.0393 ± 0.0007` |
 
-### Diagnostic Suite Highlights ($N = 91{,}585$, RTX 3060 GPU)
+### Diagnostic Suite Highlights ($N = 91{,}585$)
 
-- **Strict Permutation Invariance:** Dropping the 3 vertex-order-sensitive bandwidth descriptors (`lowband`, `upband`, `maxband`) yields an **11-feature invariant subset** with exact `0.00000` relabeling drift and no accuracy degradation ($\chi$ RMSE `0.4246 -> 0.4251`, within 5-seed std $\pm 0.0025$; $C$ RMSE `0.0395 -> 0.0393`). The compact 6-feature subset is `{n, avg_nnz, nc, S, max_S, min_S}`.
-- **Zero-Leakage WL Splitting:** Across $91{,}585$ graphs ($90{,}255$ unique WL classes), enforcing `GroupShuffleSplit` eliminates the `1.98%` (`363 / 18,317`) train–test WL overlap while preserving $\chi(G)$ and $T(G)$ accuracy, with only a modest `2.5–4.4%` increase in clustering RMSE (HGB: `0.0395 -> 0.0405`; GIN: `0.0383 -> 0.0400`).
-- **GNN Expressiveness & Conditioning:** Augmenting GIN with explicit vertex degrees (`GIN + Degree`, +128 params) cuts triangle RMSE by **$4.2\times$** (`128.54 -> 30.51`) and lowers chromatic RMSE (`0.5297 -> 0.4227`), while **PNA** achieves the best GNN clustering RMSE (`0.0334`) and minority-class classification ($\chi > 2$: Balanced Acc `93.77%`, MCC `0.9117`, Minority F1 `0.9124`).
-- **Multi-Task Trade-Off (single-seed, 80 epochs):** Multi-Task GIN outperforms single-task GINs across all three regression targets ($\chi$: `0.5297` vs. `0.8164`; $T$: `128.54` vs. `150.63`; $C$: `0.0383` vs. `0.0411`) in `307.8 s` vs. `501.3 s` for the three single-task regressors alone; Regression-Only Multi-Task attains the lowest triangle RMSE (`111.64` in `111.3 s`).
-- **Computational Speedup & Break-Even:** At $|V| = 50$, exact computation of all three properties averages `192.30 ms` (`186.17 ms` DSATUR coloring + `0.32 ms` triangles + `5.80 ms` clustering). Learned surrogates deliver `1,215–1,230×` (tabular CPU) and `2,993–5,348×` (batched GNN GPU averaged over $|V|\in[4,50]$) speedups, breaking even on full offline labeling + training cost after `9,223–12,822` queries.
+- **Permutation invariance:** dropping `lowband`, `upband` and `maxband` gives an 11-feature subset with no relabeling drift and practically unchanged accuracy ($\chi$ RMSE `0.4246 → 0.4251`).
+- **WL group split:** removes the `1.98%` train–test WL overlap; clustering RMSE rises by `2.5%` (HGB) and `4.4%` (GIN).
+- **GNN architectures:** node-degree features reduce GIN triangle RMSE from `128.54` to `30.51`. PNA has the best GNN clustering RMSE (`0.0334`) and minority-class results ($\chi > 2$: balanced accuracy `93.77%`, MCC `0.9117`, minority F1 `0.9124`).
+- **Multi-task learning (single seed):** clustering RMSE `0.0383` vs. `0.0411` single-task; regression-only multi-task has the lowest triangle RMSE (`111.64`).
+- **Speed and break-even:** at $|V| = 50$, joint prediction is about `1,215–5,348×` faster than exact computation (`192.30 ms/graph`); including colouring labels and training, break-even is about `9,200–12,800` queries. GNN timings are batched GPU averages over all test sizes; tabular training and inference times refer to the $\chi$ model.
 
 ---
 
@@ -163,7 +174,7 @@ If you use this codebase or benchmark in your research, please cite:
 
 ## Contact
 
-For questions regarding the paper or codebase, please contact the authors:
-- **Mehdi Alaeiyan\*** — `alaeiyan@iust.ac.ir`
+For questions regarding the paper or codebase, please contact the corresponding author:
+- **Mehdi Alaeiyan** — `alaeiyan@iust.ac.ir`
 - **Kimia Bayat** — `bayat_k1381@arch.iust.ac.ir`
 - **Mehrgan Bagheri** — `mehrgan_bagheri@mathdep.iust.ac.ir`

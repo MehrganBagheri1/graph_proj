@@ -10,13 +10,17 @@ Includes:
 - Item 6: Size Extrapolation ([4,30] -> [31,50]) + Real-World Benchmark Graphs for Multi-Task GIN
 - Item 9: Stratified Error Analysis (by Graph Size & Density) for Multi-Task GIN
 - Item 3: Empirical Vertex Permutation Invariance check for Multi-Task GIN
-- Item 11: 5-Seed Statistical Validation for Multi-Task GIN (Mean +- Std)
-- Item 15: Exact GNN training & inference timing log
+- Items 7 & 11: multi-task ablation and seed validation over five seeds (Mean +- Std)
+(Per-graph latency and break-even are measured by timing_benchmark.py.)
 """
 
 import os
+import sys
 import time
 import warnings
+
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")  # needed for deterministic CUDA
+
 import networkx as nx
 import numpy as np
 import pandas as pd
@@ -53,8 +57,9 @@ from torch_geometric.nn import (
 )
 from torch_geometric.utils import degree
 
+from exp1_feature_and_leakage_analysis import compute_wl_hashes
 from exp2_tabular_extended import (
-    exact_chromatic_small,
+    exact_chromatic_number,
     full_cls_metrics,
     get_real_world_graphs,
 )
@@ -63,6 +68,11 @@ from revision_logger import save_sheet
 warnings.filterwarnings("ignore")
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+EPOCHS = int(os.environ.get("GNN_EPOCHS", 150))
+SEEDS = [42, 123, 456, 789, 2024]
+TARGETS = ["chromatic_number", "num_triangles", "clustering_coeff"]
+torch.backends.cudnn.benchmark = False
+torch.use_deterministic_algorithms(True, warn_only=True)
 
 
 # =====================================================================
@@ -193,8 +203,8 @@ def train_and_eval_gnn(
     in_dim=1,
     task_mode="multi_full",  # multi_full | multi_reg_only | single_reg_0 | single_reg_1 | single_reg_2 | single_cls_0 | single_cls_1
     use_pos_weight=False,
-    epochs=80,
-    batch_size=256,
+    epochs=EPOCHS,
+    batch_size=128,
     seed=42,
     lr=0.005,
 ):
@@ -360,7 +370,6 @@ def main():
             arch=arch,
             in_dim=in_d,
             task_mode="multi_full",
-            epochs=80,
             seed=42,
         )
         if label == "GIN (Uniform x=1)":
@@ -398,96 +407,10 @@ def main():
     save_sheet(pd.DataFrame(arch_reg_rows), "Item10_GNN_Arch_Reg")
     save_sheet(pd.DataFrame(arch_cls_rows), "Item10_GNN_Arch_Cls")
 
-    # -----------------------------------------------------------------
-    # 2. ITEM 7: Multi-Task vs. Single-Task GIN & Task Ablation
-    # -----------------------------------------------------------------
-    print("\n--- [Item 7] Multi-Task vs. Reg-Only vs. Single-Task GIN ---")
-    mt_rows = []
-    # Full Multi-Task already trained
     preds_mt = (
         primary_gin_res["outs"][:, :3] * primary_gin_res["scaler"].scale_
         + primary_gin_res["scaler"].mean_
     )
-    for k, t_name in enumerate(
-        ["chromatic_number", "num_triangles", "clustering_coeff"]
-    ):
-        r_v, rmse, mae, rae = reg_metrics_np(
-            primary_gin_res["ys"][:, k], preds_mt[:, k]
-        )
-        mt_rows.append(
-            {
-                "Setting": "Multi-Task GIN (3 Reg + 2 Cls)",
-                "Target": t_name,
-                "Train_s": primary_gin_res["train_time_s"],
-                "Corr": r_v,
-                "RMSE": rmse,
-                "MAE": mae,
-                "RAE (%)": rae,
-            }
-        )
-
-    # Reg-Only Multi-Task (Task Ablation: no classification heads)
-    res_reg_only = train_and_eval_gnn(
-        tr_const,
-        te_const,
-        arch="GIN",
-        in_dim=1,
-        task_mode="multi_reg_only",
-        epochs=80,
-        seed=42,
-    )
-    preds_ro = (
-        res_reg_only["outs"] * res_reg_only["scaler"].scale_
-        + res_reg_only["scaler"].mean_
-    )
-    for k, t_name in enumerate(
-        ["chromatic_number", "num_triangles", "clustering_coeff"]
-    ):
-        r_v, rmse, mae, rae = reg_metrics_np(res_reg_only["ys"][:, k], preds_ro[:, k])
-        mt_rows.append(
-            {
-                "Setting": "Multi-Task GIN (Reg-Only, No Cls)",
-                "Target": t_name,
-                "Train_s": res_reg_only["train_time_s"],
-                "Corr": r_v,
-                "RMSE": rmse,
-                "MAE": mae,
-                "RAE (%)": rae,
-            }
-        )
-
-    # Single-Task Regressors
-    for k, t_name in enumerate(
-        ["chromatic_number", "num_triangles", "clustering_coeff"]
-    ):
-        print(f"Training Single-Task GIN for {t_name}...")
-        res_st = train_and_eval_gnn(
-            tr_const,
-            te_const,
-            arch="GIN",
-            in_dim=1,
-            task_mode=f"single_reg_{k}",
-            epochs=80,
-            seed=42,
-        )
-        pred_st = (
-            res_st["outs"][:, 0] * res_st["scaler"].scale_[k]
-            + res_st["scaler"].mean_[k]
-        )
-        r_v, rmse, mae, rae = reg_metrics_np(res_st["ys"][:, k], pred_st)
-        mt_rows.append(
-            {
-                "Setting": "Single-Task GIN",
-                "Target": t_name,
-                "Train_s": res_st["train_time_s"],
-                "Corr": r_v,
-                "RMSE": rmse,
-                "MAE": mae,
-                "RAE (%)": rae,
-            }
-        )
-
-    save_sheet(pd.DataFrame(mt_rows), "Item7_MultiTask_vs_SingleTask")
 
     # Single-Task Classifiers + Class-Weighted Multi-Task GIN (Item 7 & Item 8)
     print("\n--- [Item 8] Class-Weighted Multi-Task GIN & Single-Task Cls GIN ---")
@@ -499,7 +422,6 @@ def main():
         in_dim=1,
         task_mode="multi_full",
         use_pos_weight=True,
-        epochs=80,
         seed=42,
     )
     for k, t_name in enumerate(["Chromatic > 2", "Triangles > 0"]):
@@ -521,7 +443,6 @@ def main():
             arch="GIN",
             in_dim=1,
             task_mode=f"single_cls_{k}",
-            epochs=80,
             seed=42,
         )
         probs_sc = 1.0 / (1.0 + np.exp(-res_sc["outs"][:, 0]))
@@ -535,6 +456,7 @@ def main():
                 "None",
             )
         )
+        cls_extra_rows[-1]["Train_s"] = res_sc["train_time_s"]
     save_sheet(pd.DataFrame(cls_extra_rows), "Item8_GNN_Weighted_SingleCls")
 
     # -----------------------------------------------------------------
@@ -631,40 +553,38 @@ def main():
     # -----------------------------------------------------------------
     # 5. ITEM 4: Isomorphism-Aware Group Split for Multi-Task GIN
     # -----------------------------------------------------------------
-    if os.path.exists("wl_hashes.npy"):
-        print("\n--- [Item 4] Isomorphism-Aware Group Split for Multi-Task GIN ---")
-        wl_hashes = np.load("wl_hashes.npy", allow_pickle=True)
-        gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
-        tr_g, te_g = next(gss.split(idx, groups=wl_hashes))
-        res_grp = train_and_eval_gnn(
-            [ds_const[i] for i in tr_g],
-            [ds_const[i] for i in te_g],
-            arch="GIN",
-            in_dim=1,
-            task_mode="multi_full",
-            epochs=80,
-            seed=42,
+    print("\n--- [Item 4] Isomorphism-Aware Group Split for Multi-Task GIN ---")
+    wl_hashes = compute_wl_hashes(raw_graphs)
+    gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+    tr_g, te_g = next(gss.split(idx, groups=wl_hashes))
+    res_grp = train_and_eval_gnn(
+        [ds_const[i] for i in tr_g],
+        [ds_const[i] for i in te_g],
+        arch="GIN",
+        in_dim=1,
+        task_mode="multi_full",
+        seed=42,
+    )
+    preds_g = (
+        res_grp["outs"][:, :3] * res_grp["scaler"].scale_ + res_grp["scaler"].mean_
+    )
+    grp_rows = []
+    for k, t_name in enumerate(
+        ["chromatic_number", "num_triangles", "clustering_coeff"]
+    ):
+        r_v, rmse, mae, rae = reg_metrics_np(res_grp["ys"][:, k], preds_g[:, k])
+        grp_rows.append(
+            {
+                "Split": "Isomorphism-Aware Group Split",
+                "Model": "GIN Multi-Task",
+                "Target": t_name,
+                "Corr": r_v,
+                "RMSE": rmse,
+                "MAE": mae,
+                "RAE (%)": rae,
+            }
         )
-        preds_g = (
-            res_grp["outs"][:, :3] * res_grp["scaler"].scale_ + res_grp["scaler"].mean_
-        )
-        grp_rows = []
-        for k, t_name in enumerate(
-            ["chromatic_number", "num_triangles", "clustering_coeff"]
-        ):
-            r_v, rmse, mae, rae = reg_metrics_np(res_grp["ys"][:, k], preds_g[:, k])
-            grp_rows.append(
-                {
-                    "Split": "Isomorphism-Aware Group Split",
-                    "Model": "GIN Multi-Task",
-                    "Target": t_name,
-                    "Corr": r_v,
-                    "RMSE": rmse,
-                    "MAE": mae,
-                    "RAE (%)": rae,
-                }
-            )
-        save_sheet(pd.DataFrame(grp_rows), "Item4_GNN_Group_Split")
+    save_sheet(pd.DataFrame(grp_rows), "Item4_GNN_Group_Split")
 
     # -----------------------------------------------------------------
     # 6. ITEM 6: Size Extrapolation ([4,30] -> [31,50]) + Real-World Graphs for GIN
@@ -673,7 +593,7 @@ def main():
     tr_sz = [ds_const[i] for i in range(len(ds_const)) if raw_graphs[i]["n"] <= 30]
     te_sz = [ds_const[i] for i in range(len(ds_const)) if raw_graphs[i]["n"] >= 31]
     res_sz = train_and_eval_gnn(
-        tr_sz, te_sz, arch="GIN", in_dim=1, task_mode="multi_full", epochs=80, seed=42
+        tr_sz, te_sz, arch="GIN", in_dim=1, task_mode="multi_full", seed=42
     )
     preds_sz = res_sz["outs"][:, :3] * res_sz["scaler"].scale_ + res_sz["scaler"].mean_
     sz_rows = []
@@ -700,7 +620,7 @@ def main():
     for g_name, G_raw in get_real_world_graphs().items():
         G = nx.convert_node_labels_to_integers(nx.Graph(G_raw))
         G.remove_edges_from(nx.selfloop_edges(G))
-        A = nx.to_numpy_array(G, dtype=int)
+        A = nx.to_numpy_array(G, dtype=int, weight=None)
         n_g = G.number_of_nodes()
         ei = torch.tensor(np.array(np.nonzero(A)), dtype=torch.long, device=DEVICE)
         x_g = torch.ones((n_g, 1), dtype=torch.float, device=DEVICE)
@@ -712,7 +632,7 @@ def main():
             + primary_gin_res["scaler"].mean_
         )
 
-        true_chi = exact_chromatic_small(A)
+        true_chi = exact_chromatic_number(A)
         true_tri = float(round(np.trace(np.linalg.matrix_power(A, 3)) / 6.0))
         true_cl = float(nx.average_clustering(G))
         rw_rows.append(
@@ -731,38 +651,60 @@ def main():
     save_sheet(pd.DataFrame(rw_rows), "Item6_GNN_RealWorld")
 
     # -----------------------------------------------------------------
-    # 7. ITEM 11: 5-Seed Statistical Validation for Multi-Task GIN
+    # 7. ITEMS 7 & 11: multi-task ablation and seed validation, 5 seeds each
     # -----------------------------------------------------------------
-    print("\n--- [Item 11] 5-Seed Statistical Validation for Multi-Task GIN ---")
-    seeds = [42, 123, 456, 789, 2024]
-    gnn_seed_rows = []
-    for s in seeds:
+    print("\n--- [Items 7 & 11] Multi-Task ablation over five seeds ---")
+    gnn_seed_rows, mt_rows = [], []
+    for s in SEEDS:
         tr_s, te_s = train_test_split(idx, test_size=0.2, random_state=s)
-        res_s = train_and_eval_gnn(
-            [ds_const[i] for i in tr_s],
-            [ds_const[i] for i in te_s],
-            arch="GIN",
-            in_dim=1,
-            task_mode="multi_full",
-            epochs=80,
-            seed=s,
-        )
-        preds_s = res_s["outs"][:, :3] * res_s["scaler"].scale_ + res_s["scaler"].mean_
-        for k, t_name in enumerate(
-            ["chromatic_number", "num_triangles", "clustering_coeff"]
-        ):
-            r_v, rmse, mae, rae = reg_metrics_np(res_s["ys"][:, k], preds_s[:, k])
-            gnn_seed_rows.append(
-                {
-                    "Target": t_name,
-                    "Model": "GIN Multi-Task",
+        tr_d = [ds_const[i] for i in tr_s]
+        te_d = [ds_const[i] for i in te_s]
+
+        settings = [
+            ("Multi-Task GIN (3 Reg + 2 Cls)", "multi_full", [0, 1, 2]),
+            ("Multi-Task GIN (Reg-Only, No Cls)", "multi_reg_only", [0, 1, 2]),
+        ] + [("Single-Task GIN", f"single_reg_{k}", [k]) for k in range(3)]
+
+        for setting, mode, targets in settings:
+            res_s = train_and_eval_gnn(tr_d, te_d, arch="GIN", in_dim=1, task_mode=mode, seed=s)
+            for k in targets:
+                column = 0 if mode.startswith("single") else k
+                pred = res_s["outs"][:, column] * res_s["scaler"].scale_[k] + res_s["scaler"].mean_[k]
+                r_v, rmse, mae, rae = reg_metrics_np(res_s["ys"][:, k], pred)
+                row = {
+                    "Setting": setting,
+                    "Target": TARGETS[k],
                     "Seed": s,
+                    "Train_s": res_s["train_time_s"],
                     "Corr": r_v,
                     "RMSE": rmse,
                     "MAE": mae,
                     "RAE (%)": rae,
                 }
-            )
+                mt_rows.append(row)
+                if mode == "multi_full":
+                    gnn_seed_rows.append(
+                        {"Model": "GIN Multi-Task", **{c: v for c, v in row.items() if c not in ("Setting", "Train_s")}}
+                    )
+
+    df_mt = pd.DataFrame(mt_rows)
+    save_sheet(df_mt, "Item7_Ablation_5Seed_Raw")
+    save_sheet(
+        df_mt.groupby(["Setting", "Target"], as_index=False)
+        .agg(
+            Train_s=("Train_s", "mean"),
+            Corr_Mean=("Corr", "mean"),
+            Corr_Std=("Corr", "std"),
+            RMSE_Mean=("RMSE", "mean"),
+            RMSE_Std=("RMSE", "std"),
+            MAE_Mean=("MAE", "mean"),
+            MAE_Std=("MAE", "std"),
+            RAE_Mean=("RAE (%)", "mean"),
+        )
+        .round(4),
+        "Item7_MultiTask_vs_SingleTask",
+    )
+
     df_gs = pd.DataFrame(gnn_seed_rows)
     save_sheet(df_gs, "Item11_GNN_5Seed_Raw")
     summary_gs = (

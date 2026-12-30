@@ -4,17 +4,17 @@ Experiment 2: Extended Tabular ML Evaluation (Covers Advisor Items 6, 8, 9, 11, 
 - Item 8: Confusion Matrix, Balanced Accuracy, PR-AUC, Minority F1 + Class Weighting
 - Item 9: Stratified Error Analysis by Graph Size & Density bins
 - Item 11: 5-Seed Statistical Validation (Mean +- Std + Paired t-test / Wilcoxon)
-- Item 15: Detailed Timing & Break-Even Analysis
+(Item 15, timing and break-even, is in timing_benchmark.py.)
 """
 
 import os
-import time
+import sys
 import warnings
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 import pandas as pd
-from scipy.stats import pearsonr, ttest_rel, wilcoxon
+from scipy.stats import t as student_t, ttest_rel, wilcoxon
 from sklearn.ensemble import (
     HistGradientBoostingClassifier,
     HistGradientBoostingRegressor,
@@ -48,116 +48,10 @@ from exp1_feature_and_leakage_analysis import (
 )
 from revision_logger import save_sheet
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "primary_benchmark"))
+from dataset_generation import exact_chromatic_number  # no time limit, so always exact
+
 warnings.filterwarnings("ignore")
-
-
-def exact_chromatic_small(A):
-    """Exact bitmask DSATUR B&B for real-world benchmark graphs."""
-    n = A.shape[0]
-    adj = [0] * n
-    deg = [0] * n
-    for i in range(n):
-        m = 0
-        for j in range(n):
-            if A[i, j]:
-                m |= 1 << j
-        adj[i] = m
-        deg[i] = m.bit_count()
-
-    # Greedy clique lower bound
-    order = sorted(range(n), key=lambda v: deg[v], reverse=True)
-    lb = 1
-    for start in order[: min(n, 15)]:
-        cm = 1 << start
-        cand = adj[start]
-        while cand:
-            bv, bc = -1, -1
-            tmp = cand
-            while tmp:
-                lsb = tmp & -tmp
-                v = lsb.bit_length() - 1
-                c = (adj[v] & cand).bit_count()
-                if c > bc:
-                    bc, bv = c, v
-                tmp ^= lsb
-            cm |= 1 << bv
-            cand &= adj[bv]
-        lb = max(lb, cm.bit_count())
-
-    # DSATUR UB
-    sat_m = [0] * n
-    unc = (1 << n) - 1
-    ub = 0
-    for _ in range(n):
-        bv, bk = -1, (-1, -1)
-        tmp = unc
-        while tmp:
-            lsb = tmp & -tmp
-            v = lsb.bit_length() - 1
-            k = (sat_m[v].bit_count(), deg[v])
-            if k > bk:
-                bk, bv = k, v
-            tmp ^= lsb
-        used = sat_m[bv]
-        c = 0
-        while (used >> c) & 1:
-            c += 1
-        ub = max(ub, c + 1)
-        unc ^= 1 << bv
-        nbrs = adj[bv] & unc
-        while nbrs:
-            lsb = nbrs & -nbrs
-            u = lsb.bit_length() - 1
-            sat_m[u] |= 1 << c
-            nbrs ^= lsb
-    if lb == ub:
-        return ub
-
-    best_ub = ub
-    sat = [0] * n
-    t0 = time.perf_counter()
-
-    def dfs(unc_m, nc):
-        nonlocal best_ub
-        if (time.perf_counter() - t0) > 5.0:
-            return
-        if unc_m == 0:
-            best_ub = min(best_ub, nc)
-            return
-        if nc >= best_ub:
-            return
-        bv, bs, bd = -1, -1, -1
-        tmp = unc_m
-        while tmp:
-            lsb = tmp & -tmp
-            v = lsb.bit_length() - 1
-            s = sat[v].bit_count()
-            if s > bs or (s == bs and deg[v] > bd):
-                bs, bd, bv = s, deg[v], v
-            tmp ^= lsb
-        used = sat[bv]
-        next_unc = unc_m ^ (1 << bv)
-        nbrs = adj[bv] & next_unc
-        for c in range(min(nc + 1, best_ub)):
-            if not ((used >> c) & 1):
-                changed = []
-                t = nbrs
-                cb = 1 << c
-                while t:
-                    lsb = t & -t
-                    u = lsb.bit_length() - 1
-                    if not (sat[u] & cb):
-                        sat[u] |= cb
-                        changed.append(u)
-                    t ^= lsb
-                dfs(next_unc, max(nc, c + 1))
-                for u in changed:
-                    sat[u] ^= cb
-                if best_ub == lb:
-                    return
-
-    dfs((1 << n) - 1, 0)
-    return best_ub
 
 
 def full_cls_metrics(y_true, y_pred, y_prob, model_name, task_name, weighting="None"):
@@ -408,7 +302,7 @@ def run_item6_generalization(df):
                 TransformedTargetRegressor(
                     regressor=MLPRegressor(
                         hidden_layer_sizes=(64, 32),
-                        max_iter=150,
+                        max_iter=200,
                         early_stopping=True,
                         batch_size=256,
                         random_state=42,
@@ -453,10 +347,11 @@ def run_item6_generalization(df):
     for g_name, G_raw in rw_graphs.items():
         G = nx.convert_node_labels_to_integers(nx.Graph(G_raw))
         G.remove_edges_from(nx.selfloop_edges(G))
-        A = nx.to_numpy_array(G, dtype=int)
+        # weight=None: several NetworkX graphs carry edge weights that must not enter A
+        A = nx.to_numpy_array(G, dtype=int, weight=None)
         feats = np.array(extract_features_from_adj(A)).reshape(1, -1)
 
-        true_chi = exact_chromatic_small(A)
+        true_chi = exact_chromatic_number(A)
         true_tri = float(round(np.trace(np.linalg.matrix_power(A, 3)) / 6.0))
         true_cl = float(nx.average_clustering(G))
 
@@ -512,7 +407,7 @@ def run_item11_multiseed_stats(df):
                     model = TransformedTargetRegressor(
                         regressor=MLPRegressor(
                             hidden_layer_sizes=(64, 32),
-                            max_iter=150,
+                            max_iter=200,
                             early_stopping=True,
                             batch_size=256,
                             random_state=s,
@@ -568,6 +463,14 @@ def run_item11_multiseed_stats(df):
                 _, p_w = wilcoxon(v1, v2)
             except Exception:
                 p_w = np.nan
+            # Nadeau-Bengio correction: the five test sets overlap, which the plain
+            # paired t-test ignores.
+            diff = v1 - v2
+            k = len(diff)
+            n_test = int(np.ceil(0.2 * len(df)))
+            var = (1.0 / k + n_test / (len(df) - n_test)) * np.var(diff, ddof=1)
+            t_corr = np.mean(diff) / np.sqrt(var) if var > 0 else np.nan
+            p_corr = 2 * student_t.sf(abs(t_corr), k - 1)
             sig_rows.append(
                 {
                     "Target": target,
@@ -577,6 +480,7 @@ def run_item11_multiseed_stats(df):
                     "RMSE_B_Mean": round(float(np.mean(v2)), 4),
                     "Paired_t_stat": round(float(t_stat), 4),
                     "Paired_t_pvalue": round(float(p_t), 5),
+                    "Corrected_t_pvalue": round(float(p_corr), 5),
                     "Wilcoxon_pvalue": (
                         round(float(p_w), 5) if not np.isnan(p_w) else "N/A"
                     ),
@@ -585,96 +489,12 @@ def run_item11_multiseed_stats(df):
     save_sheet(pd.DataFrame(sig_rows), "Item11_Significance_Tests")
 
 
-# =====================================================================
-# ITEM 15: Detailed Computational Cost & Break-Even Analysis
-# =====================================================================
-def run_item15_timing_breakdown(df):
-    print("\n--- [Item 15] Computational Cost Breakdown & Break-Even Analysis ---")
-    X = df[FEATURE_COLS].values
-    y = df["chromatic_number"].values
-    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42)
-
-    t0 = time.perf_counter()
-    sc = StandardScaler()
-    X_tr_s = sc.fit_transform(X_tr)
-    X_te_s = sc.transform(X_te)
-    t_preproc = time.perf_counter() - t0
-
-    rows = []
-    if os.path.exists("runtime_benchmark.csv"):
-        rt = pd.read_csv("runtime_benchmark.csv")
-        total_exact_chi = float(rt["time_chromatic_exact"].sum())
-        total_exact_tri = float(rt["time_triangles"].sum())
-        total_exact_cl = float(rt["time_clustering"].sum())
-        total_feat = float(rt["time_features"].sum())
-        mean_exact_chi_50 = float(rt[rt["n"] == 50]["time_chromatic_exact"].mean())
-        mean_feat_50 = float(rt[rt["n"] == 50]["time_features"].mean())
-    else:
-        total_exact_chi = total_exact_tri = total_exact_cl = total_feat = 0.0
-        mean_exact_chi_50, mean_feat_50 = 0.1862, 0.00015
-
-    for m_name, model, use_sc in [
-        ("HistGradientBoosting", HistGradientBoostingRegressor(random_state=42), False),
-        (
-            "Random Forest",
-            RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1),
-            False,
-        ),
-        (
-            "MLP",
-            TransformedTargetRegressor(
-                regressor=MLPRegressor(
-                    hidden_layer_sizes=(64, 32),
-                    max_iter=150,
-                    early_stopping=True,
-                    batch_size=256,
-                    random_state=42,
-                ),
-                transformer=StandardScaler(),
-            ),
-            True,
-        ),
-    ]:
-        Xtr_m = X_tr_s if use_sc else X_tr
-        Xte_m = X_te_s if use_sc else X_te
-        t1 = time.perf_counter()
-        model.fit(Xtr_m, y_tr)
-        t_train = time.perf_counter() - t1
-
-        t2 = time.perf_counter()
-        _ = model.predict(Xte_m)
-        t_inf_batch = time.perf_counter() - t2
-        t_inf_single = t_inf_batch / len(Xte_m)
-
-        # Break-even N* at |V|=50: total offline cost (labeling + feature ext + training) / (t_exact_50 - t_tab_50)
-        offline_cost = total_exact_chi + total_feat + t_preproc + t_train
-        per_graph_saving_50 = max(
-            1e-9, mean_exact_chi_50 - (mean_feat_50 + t_inf_single)
-        )
-        breakeven_n50 = int(np.ceil(offline_cost / per_graph_saving_50))
-
-        rows.append(
-            {
-                "Model": m_name,
-                "Dataset_Exact_Label_Time_s": round(total_exact_chi, 2),
-                "Dataset_Feature_Ext_Time_s": round(total_feat, 2),
-                "Preprocessing_Time_s": round(t_preproc, 4),
-                "Model_Training_Time_s": round(t_train, 2),
-                "Inference_Per_Graph_ms": round(t_inf_single * 1000.0, 5),
-                "Total_Offline_Cost_s": round(offline_cost, 2),
-                "BreakEven_Graphs_at_n50": breakeven_n50,
-            }
-        )
-    save_sheet(pd.DataFrame(rows), "Item15_Tabular_Timing_Cost")
-
-
 def main():
     df = pd.read_csv("graph_properties_dataset.csv")
     run_item8_imbalanced_cls(df)
     run_item9_stratified_errors(df)
     run_item6_generalization(df)
     run_item11_multiseed_stats(df)
-    run_item15_timing_breakdown(df)
     print("\n=== Experiment 2 (Tabular ML Extended) COMPLETED SUCCESSFULLY ===")
 
 

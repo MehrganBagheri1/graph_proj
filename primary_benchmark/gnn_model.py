@@ -1,4 +1,7 @@
-import time
+import os
+
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")  # needed for deterministic CUDA
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -18,6 +21,7 @@ import torch
 import torch.nn.functional as F
 from torch.nn import BatchNorm1d, Linear, ReLU, Sequential
 from torch.optim import Adam
+from torch.optim.lr_scheduler import ReduceLROnPlateau
 from torch_geometric.data import Data
 from torch_geometric.loader import DataLoader
 from torch_geometric.nn import GINConv, global_add_pool
@@ -136,6 +140,8 @@ def get_gnn_regression_row(y_true, y_pred, model_name, target_name):
 def train_full_scale_gnn(epochs=150, batch_size=128):
     torch.manual_seed(42)
     np.random.seed(42)
+    torch.backends.cudnn.benchmark = False
+    torch.use_deterministic_algorithms(True, warn_only=True)
 
     dataset = load_pyg_data("unified_graphs.pt")
 
@@ -163,6 +169,9 @@ def train_full_scale_gnn(epochs=150, batch_size=128):
 
     model = GINPredictor(hidden_dim=64).to(device)
     optimizer = Adam(model.parameters(), lr=0.005)
+    # Same training protocol as diagnostic_suite/exp3_gnn_comprehensive.py
+    scheduler = ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=8)
+    patience_cnt = 0
 
     mse_criterion = torch.nn.MSELoss()
     bce_criterion = torch.nn.BCEWithLogitsLoss()
@@ -207,19 +216,26 @@ def train_full_scale_gnn(epochs=150, batch_size=128):
         avg_val_loss = val_total_loss / len(val_dataset)
         val_loss_history.append(avg_val_loss)
 
-        if avg_val_loss < best_val_loss:
+        scheduler.step(avg_val_loss)
+        improved = avg_val_loss < best_val_loss - 1e-5
+        if improved:
             best_val_loss = avg_val_loss
             torch.save(model.state_dict(), "best_gnn_model.pt")
+        patience_cnt = 0 if improved else patience_cnt + 1
 
         if epoch % 10 == 0 or epoch == 1:
             print(
                 f"Epoch {epoch:03d}/{epochs:03d} | Train Loss: {avg_train_loss:.4f} | Val Loss: {avg_val_loss:.4f}"
             )
 
+        if patience_cnt >= 15:
+            print(f"Early stopping at epoch {epoch}.")
+            break
+
     # Plot training & validation loss convergence curves
     plt.figure(figsize=(8, 5))
-    plt.plot(range(1, epochs + 1), train_loss_history, color="darkorange", lw=2, label="Train Loss")
-    plt.plot(range(1, epochs + 1), val_loss_history, color="royalblue", lw=2, linestyle="--", label="Validation Loss")
+    plt.plot(range(1, len(train_loss_history) + 1), train_loss_history, color="darkorange", lw=2, label="Train Loss")
+    plt.plot(range(1, len(val_loss_history) + 1), val_loss_history, color="royalblue", lw=2, linestyle="--", label="Validation Loss")
     plt.title(
         "Multi-Task GNN Training & Validation Loss Convergence", fontsize=13, fontweight="bold"
     )
@@ -267,23 +283,6 @@ def train_full_scale_gnn(epochs=150, batch_size=128):
             probs_t_cls.extend(probs_t)
             preds_t_cls.extend((probs_t >= 0.5).astype(int))
             targets_t_cls.extend(data.y[:, 4].cpu().numpy().astype(int))
-
-    # Measure per-graph GNN inference time grouped by n (on CPU/GPU)
-    timing_records = []
-    by_n = {}
-    for d in test_dataset:
-        by_n.setdefault(int(d.n_nodes), []).append(d)
-    with torch.no_grad():
-        for n_val in sorted(by_n.keys()):
-            loader_n = DataLoader(by_n[n_val], batch_size=len(by_n[n_val]), shuffle=False)
-            batch_data = next(iter(loader_n)).to(device)
-            t0 = time.perf_counter()
-            _ = model(batch_data.x, batch_data.edge_index, batch_data.batch)
-            if device.type == "cuda":
-                torch.cuda.synchronize()
-            dt = (time.perf_counter() - t0) / len(by_n[n_val])
-            timing_records.append({"n": n_val, "avg_gnn_time_sec": dt})
-    pd.DataFrame(timing_records).to_csv("gnn_inference_timing.csv", index=False)
 
     cls_rows = [
         get_gnn_classification_row(
@@ -357,4 +356,4 @@ def train_full_scale_gnn(epochs=150, batch_size=128):
 
 
 if __name__ == "__main__":
-    train_full_scale_gnn(epochs=150, batch_size=128)
+    train_full_scale_gnn(epochs=int(os.environ.get("GNN_EPOCHS", 150)), batch_size=128)

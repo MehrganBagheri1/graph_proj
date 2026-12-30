@@ -37,85 +37,28 @@ def plot_sample_distribution(df, filename="Fig_Sample_Distribution.png"):
     print(f"Saved {filename}")
 
 
-def plot_time_improvement(
-    runtime_csv="runtime_benchmark.csv",
-    tabular_timing_csv="tabular_inference_timing.csv",
-    gnn_timing_csv="gnn_inference_timing.csv",
-    filename="Fig_Time_Improvement.png",
-):
+def plot_time_improvement(timing_csv="timing_by_n.csv", filename="Fig_Time_Improvement.png"):
     """
-    Plot log-scale average execution time per graph vs. |V| comparing classical exact algorithms
-    against the proposed Tabular ML (feature extraction + prediction) and GNN methods
-    (matching Fig. 3 of the reference papers).
+    Log-scale time per graph vs. |V|, all measured by diagnostic_suite/timing_benchmark.py
+    in one process, one graph at a time (single-graph latency).
     """
-    if not os.path.exists(runtime_csv):
-        print(f"Skipping {filename}: '{runtime_csv}' not found.")
+    if not os.path.exists(timing_csv):
+        print(f"Skipping {filename}: run diagnostic_suite/timing_benchmark.py first.")
         return
 
-    df_rt = pd.read_csv(runtime_csv)
-    rt_mean = df_rt.groupby("n", as_index=False).mean()
-
+    df = pd.read_csv(timing_csv)
     plt.figure(figsize=(10, 5.5))
-    plt.plot(
-        rt_mean["n"],
-        rt_mean["time_chromatic_exact"],
-        marker="o",
-        markersize=4,
-        lw=2,
-        label="Exact Chromatic Number (B&B)",
-    )
-    plt.plot(
-        rt_mean["n"],
-        rt_mean["time_clustering"],
-        marker="s",
-        markersize=4,
-        lw=2,
-        label="Clustering Coefficient (Exact)",
-    )
-    plt.plot(
-        rt_mean["n"],
-        rt_mean["time_triangles"],
-        marker="^",
-        markersize=4,
-        lw=2,
-        label="Number of Triangles (Exact)",
-    )
-
-    if os.path.exists(tabular_timing_csv):
-        df_tab = pd.read_csv(tabular_timing_csv)
-        merged_tab = pd.merge(rt_mean[["n", "time_features"]], df_tab, on="n", how="inner")
-        total_tab_time = merged_tab["time_features"] + merged_tab["avg_pred_time_sec"]
-        plt.plot(
-            merged_tab["n"],
-            total_tab_time,
-            marker="d",
-            markersize=4,
-            lw=2,
-            label="Proposed Tabular ML (Features + Prediction)",
-        )
-    else:
-        plt.plot(
-            rt_mean["n"],
-            rt_mean["time_features"],
-            marker="d",
-            markersize=4,
-            lw=2,
-            label="Proposed Tabular ML (Feature Extraction)",
-        )
-
-    if os.path.exists(gnn_timing_csv):
-        df_gnn = pd.read_csv(gnn_timing_csv)
-        plt.plot(
-            df_gnn["n"],
-            df_gnn["avg_gnn_time_sec"],
-            marker="x",
-            markersize=5,
-            lw=2,
-            label="Proposed GIN (GNN Inference)",
-        )
+    for column, label, marker in [
+        ("exact_chromatic_s", "Exact Chromatic Number (B&B)", "o"),
+        ("exact_clustering_s", "Clustering Coefficient (Exact)", "s"),
+        ("exact_triangles_s", "Number of Triangles (Exact)", "^"),
+        ("tabular_HGB_latency_s", "Tabular ML, HGB (features + 3 predictions)", "d"),
+        ("gnn_GIN_latency_s", "GIN (inference)", "x"),
+    ]:
+        plt.plot(df["n"], df[column], marker=marker, markersize=4, lw=2, label=label)
 
     plt.yscale("log")
-    plt.title("Time Performance Comparison Across Graph Sizes", fontsize=13, fontweight="bold")
+    plt.title("Time per Graph Across Graph Sizes", fontsize=13, fontweight="bold")
     plt.xlabel("Number of Vertices |V|", fontsize=11)
     plt.ylabel("Average Time (s) [Log Scale]", fontsize=11)
     plt.legend()
@@ -134,12 +77,7 @@ def analyze_and_plot_rf():
 
     # 0. Sample distribution and Time Improvement plots
     plot_sample_distribution(df, "Fig_Sample_Distribution.png")
-    plot_time_improvement(
-        "runtime_benchmark.csv",
-        "tabular_inference_timing.csv",
-        "gnn_inference_timing.csv",
-        "Fig_Time_Improvement.png",
-    )
+    plot_time_improvement()
 
     # Extract the 14 matrix-based feature names and 3 target arrays
     X_df = df.iloc[:, :14]
