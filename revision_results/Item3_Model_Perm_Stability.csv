@@ -1,7 +1,7 @@
 Target,Feature_Set,Orig_Corr,Orig_RMSE,Permuted_RMSE,Mean_Pred_Std_Across_5_Perms,Max_Pred_Diff_Across_5_Perms
-chromatic_number,All 14 Features,0.9946,0.4158,0.4158,0.0002,0.05725
-chromatic_number,11 Invariant Features,0.9945,0.417,0.417,0.0,0.0
-num_triangles,All 14 Features,0.9999,29.265,28.8102,0.09918,122.75993
-num_triangles,11 Invariant Features,0.9999,28.8016,28.8016,0.0,0.0
-clustering_coeff,All 14 Features,0.99,0.0344,0.0349,0.00043,0.06454
-clustering_coeff,11 Invariant Features,0.9898,0.0348,0.0348,0.0,0.0
+chromatic_number,All 14 Features,0.9941,0.4173,0.4174,0.00043,0.10728
+chromatic_number,11 Invariant Features,0.9942,0.4161,0.4161,0.0,0.0
+num_triangles,All 14 Features,0.9999,26.584,26.7282,0.23499,266.46001
+num_triangles,11 Invariant Features,0.9999,26.6565,26.6565,0.0,0.0
+clustering_coeff,All 14 Features,0.9853,0.0413,0.0413,0.00049,0.04984
+clustering_coeff,11 Invariant Features,0.9858,0.0406,0.0406,0.0,0.0

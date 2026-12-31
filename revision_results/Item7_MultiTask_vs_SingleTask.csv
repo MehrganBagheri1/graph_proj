@@ -1,10 +1,10 @@
-Setting,Target,Train_s,Corr,RMSE,MAE,RAE (%)
-Multi-Task GIN (3 Reg + 2 Cls),chromatic_number,307.81,0.9916,0.5297,0.3908,12.6083
-Multi-Task GIN (3 Reg + 2 Cls),num_triangles,307.81,0.9987,128.5423,71.1121,5.147
-Multi-Task GIN (3 Reg + 2 Cls),clustering_coeff,307.81,0.9874,0.0383,0.0227,11.0409
-"Multi-Task GIN (Reg-Only, No Cls)",chromatic_number,111.32,0.9854,0.6695,0.4694,15.1455
-"Multi-Task GIN (Reg-Only, No Cls)",num_triangles,111.32,0.9986,111.6382,64.0943,4.6391
-"Multi-Task GIN (Reg-Only, No Cls)",clustering_coeff,111.32,0.9786,0.0506,0.0311,15.1215
-Single-Task GIN,chromatic_number,99.0,0.9813,0.8164,0.53,17.1007
-Single-Task GIN,num_triangles,110.36,0.9981,150.6318,72.9212,5.278
-Single-Task GIN,clustering_coeff,291.96,0.9856,0.0411,0.024,11.651
+Setting,Target,Train_s,Corr_Mean,Corr_Std,RMSE_Mean,RMSE_Std,MAE_Mean,MAE_Std,RAE_Mean
+Multi-Task GIN (3 Reg + 2 Cls),chromatic_number,1867.194,0.9921,0.0007,0.4889,0.0224,0.3743,0.0128,12.1183
+Multi-Task GIN (3 Reg + 2 Cls),clustering_coeff,1867.194,0.9877,0.0009,0.0378,0.0014,0.0221,0.0013,10.7018
+Multi-Task GIN (3 Reg + 2 Cls),num_triangles,1867.194,0.9993,0.0001,83.1611,8.5812,54.0785,4.5513,3.9439
+"Multi-Task GIN (Reg-Only, No Cls)",chromatic_number,1941.302,0.9928,0.0008,0.467,0.0278,0.3594,0.0174,11.6384
+"Multi-Task GIN (Reg-Only, No Cls)",clustering_coeff,1941.302,0.988,0.0009,0.0375,0.0014,0.0211,0.0015,10.2105
+"Multi-Task GIN (Reg-Only, No Cls)",num_triangles,1941.302,0.9994,0.0003,72.2461,14.7462,48.1083,9.7845,3.5124
+Single-Task GIN,chromatic_number,1507.474,0.9896,0.0055,0.5505,0.1386,0.4081,0.0903,13.2028
+Single-Task GIN,clustering_coeff,1640.056,0.9879,0.0031,0.0374,0.0047,0.0219,0.0041,10.6003
+Single-Task GIN,num_triangles,1303.172,0.9992,0.0006,79.8135,35.5566,46.8855,26.897,3.4349

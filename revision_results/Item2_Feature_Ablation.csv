@@ -1,19 +1,19 @@
 Experiment,Num_Features,Target,Corr,RMSE,MAE,RAE (%)
-Full (14 Features),14,chromatic_number,0.9941,0.4246,0.3164,10.21
-Full (14 Features),14,num_triangles,0.9999,27.3774,13.8941,1.0056
-Full (14 Features),14,clustering_coeff,0.9865,0.0395,0.0206,9.9928
-"Without Bandwidth (lowband, upband, maxband)",11,chromatic_number,0.9941,0.4251,0.3167,10.2174
-"Without Bandwidth (lowband, upband, maxband)",11,num_triangles,0.9999,27.5308,13.9198,1.0075
-"Without Bandwidth (lowband, upband, maxband)",11,clustering_coeff,0.9866,0.0393,0.0205,9.9643
-"Without Density Ratios (S, l, r)",11,chromatic_number,0.9931,0.4575,0.3393,10.9475
-"Without Density Ratios (S, l, r)",11,num_triangles,0.9998,43.8135,16.7823,1.2147
-"Without Density Ratios (S, l, r)",11,clustering_coeff,0.9852,0.0413,0.024,11.6677
-"Without Degree Extremes (max_S, min_S)",12,chromatic_number,0.9938,0.4326,0.3153,10.1741
-"Without Degree Extremes (max_S, min_S)",12,num_triangles,0.9999,27.2813,14.4858,1.0485
-"Without Degree Extremes (max_S, min_S)",12,clustering_coeff,0.984,0.043,0.0225,10.9371
-"Without Edge Counts (nnz, tril_nnz, F, avg_nnz)",10,chromatic_number,0.9933,0.4496,0.3434,11.0788
-"Without Edge Counts (nnz, tril_nnz, F, avg_nnz)",10,num_triangles,0.9989,96.0586,55.934,4.0484
-"Without Edge Counts (nnz, tril_nnz, F, avg_nnz)",10,clustering_coeff,0.9863,0.0397,0.0207,10.0406
-"Without Vertex Counts (n, nc)",12,chromatic_number,0.9941,0.4247,0.3161,10.1991
-"Without Vertex Counts (n, nc)",12,num_triangles,0.9999,27.3774,13.8941,1.0056
-"Without Vertex Counts (n, nc)",12,clustering_coeff,0.986,0.0402,0.0207,10.0571
+Full (14 Features),14,chromatic_number,0.994,0.4262,0.3155,10.1383
+Full (14 Features),14,num_triangles,0.9999,28.0669,13.9977,1.0119
+Full (14 Features),14,clustering_coeff,0.9863,0.04,0.0207,10.0055
+"Without Bandwidth (lowband, upband, maxband)",11,chromatic_number,0.994,0.4259,0.3156,10.1396
+"Without Bandwidth (lowband, upband, maxband)",11,num_triangles,0.9999,27.9624,13.9899,1.0114
+"Without Bandwidth (lowband, upband, maxband)",11,clustering_coeff,0.9865,0.0397,0.0206,9.9484
+"Without Density Ratios (S, l, r)",11,chromatic_number,0.9931,0.4578,0.3371,10.83
+"Without Density Ratios (S, l, r)",11,num_triangles,0.9997,46.247,16.5634,1.1974
+"Without Density Ratios (S, l, r)",11,clustering_coeff,0.9856,0.0411,0.024,11.5853
+"Without Degree Extremes (max_S, min_S)",12,chromatic_number,0.9937,0.4363,0.3174,10.1977
+"Without Degree Extremes (max_S, min_S)",12,num_triangles,0.9999,27.7567,14.5899,1.0547
+"Without Degree Extremes (max_S, min_S)",12,clustering_coeff,0.9839,0.0433,0.0227,10.9415
+"Without Edge Counts (nnz, tril_nnz, F, avg_nnz)",10,chromatic_number,0.9933,0.449,0.3417,10.9783
+"Without Edge Counts (nnz, tril_nnz, F, avg_nnz)",10,num_triangles,0.9989,95.6651,56.1733,4.0609
+"Without Edge Counts (nnz, tril_nnz, F, avg_nnz)",10,clustering_coeff,0.9861,0.0403,0.0208,10.0601
+"Without Vertex Counts (n, nc)",12,chromatic_number,0.994,0.4259,0.3157,10.1435
+"Without Vertex Counts (n, nc)",12,num_triangles,0.9999,28.0681,13.9979,1.0119
+"Without Vertex Counts (n, nc)",12,clustering_coeff,0.9862,0.0402,0.0208,10.0284

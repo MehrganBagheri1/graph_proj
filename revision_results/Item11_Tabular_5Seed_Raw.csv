@@ -1,46 +1,46 @@
 Target,Model,Seed,Corr,RMSE,MAE,RAE (%)
-chromatic_number,HistGradientBoosting,42,0.9941,0.4246,0.3164,10.21
-chromatic_number,HistGradientBoosting,123,0.9942,0.4207,0.3128,10.014
-chromatic_number,HistGradientBoosting,456,0.994,0.4254,0.3165,10.2029
-chromatic_number,HistGradientBoosting,789,0.994,0.4276,0.3172,10.2434
-chromatic_number,HistGradientBoosting,2024,0.994,0.4252,0.3151,10.1815
-chromatic_number,Random Forest,42,0.9929,0.4639,0.307,9.904
-chromatic_number,Random Forest,123,0.9931,0.4579,0.3031,9.7039
-chromatic_number,Random Forest,456,0.9929,0.4649,0.3068,9.8922
-chromatic_number,Random Forest,789,0.9929,0.4632,0.3052,9.855
-chromatic_number,Random Forest,2024,0.9929,0.4615,0.3045,9.8383
-chromatic_number,MLP,42,0.9942,0.4196,0.3233,10.4296
-chromatic_number,MLP,123,0.9943,0.4191,0.3235,10.3566
-chromatic_number,MLP,456,0.9941,0.4228,0.3299,10.6361
-chromatic_number,MLP,789,0.9941,0.422,0.3297,10.648
-chromatic_number,MLP,2024,0.9942,0.42,0.3272,10.5722
-num_triangles,HistGradientBoosting,42,0.9999,27.3774,13.8941,1.0056
-num_triangles,HistGradientBoosting,123,0.9999,27.9301,13.9982,1.0023
-num_triangles,HistGradientBoosting,456,0.9999,28.5997,14.1884,1.0286
-num_triangles,HistGradientBoosting,789,0.9999,28.0441,13.9411,1.014
-num_triangles,HistGradientBoosting,2024,0.9999,27.8112,13.834,1.0036
-num_triangles,Random Forest,42,1.0,14.1346,8.7695,0.6347
-num_triangles,Random Forest,123,1.0,13.9363,8.7241,0.6247
-num_triangles,Random Forest,456,1.0,14.0034,8.7136,0.6317
-num_triangles,Random Forest,789,1.0,13.9453,8.7231,0.6345
-num_triangles,Random Forest,2024,1.0,14.1025,8.7628,0.6357
-num_triangles,MLP,42,1.0,20.2091,13.5162,0.9783
-num_triangles,MLP,123,0.9999,24.1615,16.4727,1.1795
-num_triangles,MLP,456,0.9999,22.4028,15.158,1.0989
-num_triangles,MLP,789,0.9999,23.4305,17.0335,1.2389
-num_triangles,MLP,2024,1.0,20.5456,13.8634,1.0057
-clustering_coeff,HistGradientBoosting,42,0.9865,0.0395,0.0206,9.9928
-clustering_coeff,HistGradientBoosting,123,0.9874,0.0384,0.0202,9.7511
-clustering_coeff,HistGradientBoosting,456,0.9864,0.0397,0.0208,10.0461
-clustering_coeff,HistGradientBoosting,789,0.9861,0.0402,0.0207,10.006
-clustering_coeff,HistGradientBoosting,2024,0.9869,0.0388,0.0204,9.8995
-clustering_coeff,Random Forest,42,0.9832,0.044,0.0222,10.7699
-clustering_coeff,Random Forest,123,0.9837,0.0436,0.0219,10.5893
-clustering_coeff,Random Forest,456,0.9827,0.0448,0.0225,10.8602
-clustering_coeff,Random Forest,789,0.9827,0.0449,0.0222,10.7539
-clustering_coeff,Random Forest,2024,0.9829,0.0444,0.0222,10.7869
-clustering_coeff,MLP,42,0.9864,0.0397,0.0204,9.9206
-clustering_coeff,MLP,123,0.9868,0.0393,0.0204,9.8389
-clustering_coeff,MLP,456,0.9864,0.0397,0.0208,10.0449
-clustering_coeff,MLP,789,0.9862,0.04,0.0206,9.976
-clustering_coeff,MLP,2024,0.9868,0.0391,0.0203,9.8677
+chromatic_number,HistGradientBoosting,42,0.994,0.4262,0.3155,10.1383
+chromatic_number,HistGradientBoosting,123,0.9939,0.4267,0.3155,10.2868
+chromatic_number,HistGradientBoosting,456,0.994,0.4247,0.3156,10.2347
+chromatic_number,HistGradientBoosting,789,0.9942,0.4204,0.3118,10.0316
+chromatic_number,HistGradientBoosting,2024,0.994,0.4231,0.3129,10.1875
+chromatic_number,Random Forest,42,0.9928,0.4669,0.3071,9.8675
+chromatic_number,Random Forest,123,0.9928,0.4636,0.3044,9.9256
+chromatic_number,Random Forest,456,0.9929,0.4622,0.3043,9.8669
+chromatic_number,Random Forest,789,0.993,0.4609,0.3024,9.7311
+chromatic_number,Random Forest,2024,0.9929,0.4611,0.3044,9.9076
+chromatic_number,MLP,42,0.9942,0.4201,0.3238,10.4031
+chromatic_number,MLP,123,0.994,0.4232,0.3268,10.6563
+chromatic_number,MLP,456,0.9939,0.4271,0.3336,10.8155
+chromatic_number,MLP,789,0.9941,0.4239,0.3329,10.711
+chromatic_number,MLP,2024,0.994,0.4261,0.3339,10.8696
+num_triangles,HistGradientBoosting,42,0.9999,28.0669,13.9977,1.0119
+num_triangles,HistGradientBoosting,123,0.9999,27.5076,13.8515,1.0173
+num_triangles,HistGradientBoosting,456,0.9999,27.4298,13.9268,1.011
+num_triangles,HistGradientBoosting,789,0.9999,29.0342,14.3297,1.0374
+num_triangles,HistGradientBoosting,2024,0.9999,27.9876,13.7938,1.022
+num_triangles,Random Forest,42,1.0,14.1043,8.8404,0.6391
+num_triangles,Random Forest,123,1.0,14.1284,8.7726,0.6443
+num_triangles,Random Forest,456,1.0,14.2098,8.8465,0.6422
+num_triangles,Random Forest,789,1.0,14.5496,8.8761,0.6426
+num_triangles,Random Forest,2024,1.0,14.0775,8.6872,0.6437
+num_triangles,MLP,42,0.9999,22.5923,14.8852,1.0761
+num_triangles,MLP,123,0.9999,23.3509,17.6162,1.2938
+num_triangles,MLP,456,0.9999,23.1248,16.5712,1.2029
+num_triangles,MLP,789,0.9999,22.8935,16.1409,1.1685
+num_triangles,MLP,2024,1.0,20.4371,13.966,1.0348
+clustering_coeff,HistGradientBoosting,42,0.9863,0.04,0.0207,10.0055
+clustering_coeff,HistGradientBoosting,123,0.9871,0.0387,0.0204,9.8738
+clustering_coeff,HistGradientBoosting,456,0.9864,0.0395,0.0207,10.0795
+clustering_coeff,HistGradientBoosting,789,0.9857,0.0409,0.0209,10.0848
+clustering_coeff,HistGradientBoosting,2024,0.9868,0.0394,0.0208,10.0471
+clustering_coeff,Random Forest,42,0.9825,0.0452,0.0224,10.794
+clustering_coeff,Random Forest,123,0.9833,0.044,0.0221,10.7123
+clustering_coeff,Random Forest,456,0.9836,0.0435,0.0219,10.7042
+clustering_coeff,Random Forest,789,0.9821,0.0456,0.0226,10.8876
+clustering_coeff,Random Forest,2024,0.9834,0.0441,0.0225,10.8425
+clustering_coeff,MLP,42,0.9867,0.0395,0.0205,9.8762
+clustering_coeff,MLP,123,0.9868,0.0392,0.0207,10.0027
+clustering_coeff,MLP,456,0.9862,0.04,0.0205,10.0091
+clustering_coeff,MLP,789,0.9861,0.0403,0.0209,10.0716
+clustering_coeff,MLP,2024,0.9864,0.0399,0.0208,10.047

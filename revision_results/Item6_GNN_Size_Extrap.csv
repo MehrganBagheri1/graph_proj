@@ -1,4 +1,4 @@
 Train_Range,Test_Range,Model,Target,Corr,RMSE,MAE,RAE (%)
-"[4, 30]","[31, 50]",GIN Multi-Task,chromatic_number,0.9081,9.1515,4.9551,142.374
-"[4, 30]","[31, 50]",GIN Multi-Task,num_triangles,0.9856,2082.08,921.774,45.8483
-"[4, 30]","[31, 50]",GIN Multi-Task,clustering_coeff,-0.1444,1.4539,0.43,215.1572
+"[4, 30]","[31, 50]",GIN Multi-Task,chromatic_number,-0.3305,20.613,6.4504,185.3387
+"[4, 30]","[31, 50]",GIN Multi-Task,num_triangles,0.9589,770.9233,355.9188,17.7031
+"[4, 30]","[31, 50]",GIN Multi-Task,clustering_coeff,-0.1059,2.4212,0.5732,286.8138

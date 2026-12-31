@@ -1,0 +1,13 @@
+Model,Mode,Device,Train_s,Exact_ms_n50,Online_ms_n50,Speedup_n50,Offline_Cost_s,BreakEven_TrainOnly,BreakEven_Full
+HistGradientBoosting,latency,cpu,0.82,107.608,2.24558,47.9,3021.19,8,28675
+HistGradientBoosting,throughput,cpu,0.82,107.608,0.12825,839.0,3021.19,8,28110
+Random Forest,latency,cpu,11.98,107.608,25.5307,4.2,3032.35,146,36945
+Random Forest,throughput,cpu,11.98,107.608,0.28607,376.2,3032.35,112,28255
+MLP,latency,cpu,12.16,107.608,0.60733,177.2,3032.53,114,28342
+MLP,throughput,cpu,12.16,107.608,0.11941,901.2,3032.53,114,28213
+GIN Multi-Task,latency,cuda,1571.91,107.608,5.70727,18.9,4572.96,15426,44877
+GIN Multi-Task,throughput,cuda,1571.91,107.608,17.05664,6.3,4572.96,17360,50502
+GIN + Degree,latency,cuda,1335.72,107.608,3.77135,28.5,4336.77,12864,41766
+GIN + Degree,throughput,cuda,1335.72,107.608,17.04392,6.3,4336.77,14749,47887
+PNA,latency,cuda,4862.58,107.608,18.33626,5.9,7863.63,54470,88087
+PNA,throughput,cuda,4862.58,107.608,62.80772,1.7,7863.63,108539,175526

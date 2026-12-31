@@ -1,10 +1,10 @@
 Feature_Subset,Num_Features,Model,Target,Corr,RMSE,MAE,RAE (%)
-All 14 Features,14,HistGradientBoosting,chromatic_number,0.9941,0.4246,0.3164,10.21
-All 14 Features,14,HistGradientBoosting,num_triangles,0.9999,27.3774,13.8941,1.0056
-All 14 Features,14,HistGradientBoosting,clustering_coeff,0.9865,0.0395,0.0206,9.9928
-11 Invariant Features (No Bandwidth),11,HistGradientBoosting,chromatic_number,0.9941,0.4251,0.3167,10.2174
-11 Invariant Features (No Bandwidth),11,HistGradientBoosting,num_triangles,0.9999,27.5308,13.9198,1.0075
-11 Invariant Features (No Bandwidth),11,HistGradientBoosting,clustering_coeff,0.9866,0.0393,0.0205,9.9643
-6 Compact Non-Collinear Features,6,HistGradientBoosting,chromatic_number,0.9941,0.4248,0.3162,10.2032
-6 Compact Non-Collinear Features,6,HistGradientBoosting,num_triangles,0.9999,29.8231,14.4578,1.0464
-6 Compact Non-Collinear Features,6,HistGradientBoosting,clustering_coeff,0.9866,0.0394,0.0205,9.9879
+All 14 Features,14,HistGradientBoosting,chromatic_number,0.994,0.4262,0.3155,10.1383
+All 14 Features,14,HistGradientBoosting,num_triangles,0.9999,28.0669,13.9977,1.0119
+All 14 Features,14,HistGradientBoosting,clustering_coeff,0.9863,0.04,0.0207,10.0055
+11 Invariant Features (No Bandwidth),11,HistGradientBoosting,chromatic_number,0.994,0.4259,0.3156,10.1396
+11 Invariant Features (No Bandwidth),11,HistGradientBoosting,num_triangles,0.9999,27.9624,13.9899,1.0114
+11 Invariant Features (No Bandwidth),11,HistGradientBoosting,clustering_coeff,0.9865,0.0397,0.0206,9.9484
+6 Compact Non-Collinear Features,6,HistGradientBoosting,chromatic_number,0.994,0.4257,0.316,10.1521
+6 Compact Non-Collinear Features,6,HistGradientBoosting,num_triangles,0.9999,30.3399,14.4842,1.0471
+6 Compact Non-Collinear Features,6,HistGradientBoosting,clustering_coeff,0.9865,0.0397,0.0207,9.9669
