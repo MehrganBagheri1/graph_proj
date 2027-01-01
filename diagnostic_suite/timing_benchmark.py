@@ -87,6 +87,9 @@ def predict_all(entry, X):
 
 
 def main():
+    # exp3 (imported above) switches on deterministic kernels, which distorts GPU timings
+    torch.use_deterministic_algorithms(False)
+    torch.backends.cudnn.benchmark = True
     df = pd.read_csv("graph_properties_dataset.csv")
     raw_graphs = torch.load("unified_graphs.pt", weights_only=True)
     tabular = fit_tabular(df)
