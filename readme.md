@@ -1,180 +1,115 @@
-# Machine Learning and Graph Neural Networks Predict Graph Properties: Chromatic Number, Triangle Count, and Clustering Coefficient
+# Predicting Chromatic Number, Triangle Count, and Clustering Coefficient with Machine Learning and GNNs
 
-Official implementation and experimental suite for the paper:
+Code and results for the paper **"Machine learning and graph neural networks predict graph properties: Chromatic number, triangle count, and clustering coefficient"** by Mehdi Alaeiyan, Kimia Bayat, and Mehrgan Bagheri (School of Mathematics, Iran University of Science and Technology).
 
-> **Machine learning and graph neural networks predict graph properties: Chromatic number, triangle count, and clustering coefficient**  
-> **Mehdi Alaeiyan\***, **Kimia Bayat**, **Mehrgan Bagheri**  
-> *School of Mathematics, Iran University of Science and Technology, Narmak, Tehran 16846, Iran*
+The project compares two ways of predicting the chromatic number χ(G), the number of triangles T(G), and the average clustering coefficient C(G):
 
----
+- **Tabular models** trained on 14 features of the adjacency matrix.
+- **Graph neural networks** trained directly on the edge list (GIN, GIN with degree features, GCN, GraphSAGE, GAT, PNA).
 
-## Overview
+The benchmark has 91,585 deduplicated random graphs with 4 to 50 vertices and exact labels.
 
-Exact computation of structural graph invariants—particularly the **chromatic number** $\chi(G)$ (NP-hard), **number of triangles** $T(G) = \frac{1}{6}\operatorname{tr}(A^3)$, and **average clustering coefficient** $C(G)$—becomes computationally expensive as graph size grows.
-
-This repository provides a reproducible dual-paradigm framework comparing:
-1. **Adjacency-Matrix Tabular Machine Learning** (9 classical classifiers & 7 regressors over 14 matrix descriptors, plus invariant 11-feature and compact 6-feature subsets), and
-2. **End-to-End Graph Neural Networks (GNNs)** (Multi-Task GIN, GIN+Degree, GCN, GraphSAGE, GAT, PNA, Regression-Only Multi-Task GIN, and Single-Task GIN).
-
-The codebase covers both benchmarks reported in the paper:
-- **Primary Benchmark (`primary_benchmark/`, Section 4):** $91{,}585$ deduplicated random graph instances ($|V| \in [4, 50]$, `seed=42`, $\tau \sim \mathcal{U}(0.1, 0.9)$) labeled via exact bitmask DSATUR branch-and-bound, exact matrix trace cubed, and exact local clustering coefficient.
-- **Diagnostic Suite (`diagnostic_suite/`, Section 5):** analyses on the same 91,585 graphs: feature collinearity (VIF), group ablation, permutation importance and SHAP, vertex permutation invariance, Weisfeiler–Lehman (WL) group splitting, six GNN configurations, multi-task ablation, class imbalance, stratified errors, size extrapolation, benchmark graphs, five-seed validation and break-even analysis.
-
----
-
-## Repository Structure
+## Repository layout
 
 ```text
-.
-├── primary_benchmark/                  # Section 4: Primary 91,585-graph benchmark
-│   ├── dataset_generation.py           # Algorithm 1 + exact DSATUR/trace/clustering + 17-tuple dedup
-│   ├── results_logger.py               # Excel result logger for primary benchmark
-│   ├── tabular_ml.py                   # 9 tabular classifiers + 7 regressors (Tables 3–7)
-│   ├── gnn_model.py                    # Primary Multi-Task GIN (150 epochs, Tables 3–7 & Fig. 3)
-│   └── visualizations_and_analysis.py  # Dataset distribution, RF scatter plots, and runtime curves
-│
-├── diagnostic_suite/                   # Section 5: Diagnostic analyses on the 91,585 graphs
-│   ├── revision_logger.py              # Environment & multi-sheet Excel logger
-│   ├── exp1_feature_and_leakage_analysis.py  # VIF, ablation, Perm. Imp., SHAP, PAP^T, WL split
-│   ├── exp2_tabular_extended.py        # Imbalance metrics, stratified errors, OOD, 5-seed, break-even
-│   └── exp3_gnn_comprehensive.py       # 6 GNN architectures, MT ablation, WL split, 5-seed GIN, OOD
-│
-├── figures/                            # Publication figures referenced in the manuscript
-│   ├── fig_block_diagram.png
-│   ├── Fig_Sample_Distribution.png
-│   ├── Fig7_GNN_Loss_Curve.png
-│   ├── Fig4_Scatter_RF_Chrom.png
-│   ├── Fig5_Scatter_RF_Triangles.png
-│   ├── Fig6_Scatter_RF_Clustering.png
-│   ├── Fig_Rev1_Corr_Heatmap.png
-│   ├── Fig_Rev2_Perm_Importance.png
-│   ├── Fig_Rev3_Stratified_Error.png
-│   └── Fig_Time_Improvement.png
-│
-├── results/                            # Summary spreadsheets and final evaluation tables
-│   ├── Evaluation_Results_Summary.xlsx # Primary 91,585-graph benchmark results (Section 4)
-│   └── Revision_Results_Summary.xlsx   # 91,585-graph diagnostic suite results (Section 5)
-│
-├── requirements.txt                    # Python dependencies
-├── .gitignore                          # Excludes generated datasets, checkpoints, and build artifacts
-└── README.md
+run_all.py                      runs the whole pipeline in order
+primary_benchmark/
+  dataset_generation.py         random graphs, exact labels, deduplication
+  tabular_ml.py                 tabular classifiers and regressors (Tables 3-7)
+  gnn_model.py                  primary multi-task GIN (Tables 3-7, loss curve)
+  visualizations_and_analysis.py  distribution, scatter, and timing figures
+  results_logger.py
+diagnostic_suite/
+  exp1_feature_and_leakage_analysis.py  VIF, ablation, importance, SHAP, relabeling, WL split
+  exp2_tabular_extended.py      imbalance, stratified errors, extrapolation, real graphs, five seeds
+  exp3_gnn_comprehensive.py     GNN architectures, multi-task ablation, GNN diagnostics
+  timing_benchmark.py           timings and break-even counts
+  revision_logger.py
+figures/                        figures
+revision_results/               one CSV per diagnostic table
+Evaluation_Results_Summary.xlsx   primary results
+Revision_Results_Summary.xlsx     diagnostic results
+dataset_summary.csv             dataset counts and labeling time
+timing_by_n.csv                 time per graph for each graph size
+requirements.txt
 ```
-
----
 
 ## Installation
 
-Python 3.10+ is recommended (the paper's diagnostic suite was executed on Python 3.12.3 with PyTorch 2.6.0+cu124 and PyTorch Geometric 2.8.1).
+The reported results were obtained with Python 3.12.3 on Windows 11, an RTX 3060 Laptop GPU, and CUDA 12.4.
 
 ```bash
-# 1. Create and activate a virtual environment
 python -m venv .venv
-source .venv/bin/activate        # Linux / macOS
-# .venv\Scripts\activate         # Windows
+.venv\Scripts\activate            # Windows
+# source .venv/bin/activate       # Linux / macOS
 
-# 2. Install dependencies
+pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
 pip install -r requirements.txt
 ```
 
-> **Note on PyTorch & PyTorch Geometric:** If you are using a CUDA-enabled GPU, install the matching `torch` and `torch-geometric` wheels from the [PyTorch](https://www.google.com/search?q=https%3A%2F%2Fpytorch.org%2Fget-started%2Flocally%2F) and [PyG](https://www.google.com/search?q=https%3A%2F%2Fpytorch-geometric.readthedocs.io%2Fen%2Flatest%2Finstall%2Finstallation.html) installation guides before running `pip install -r requirements.txt`.
+## Running
 
----
-
-## Reproducing the Experiments
-
-> **Important:** Run all scripts **from the repository root directory** so generated dataset files (`graph_properties_dataset.csv`, `unified_graphs.pt`, `runtime_benchmark.csv`) are shared cleanly across both suites.
-
-### 1. Primary Benchmark ($N = 91{,}585$, Section 4)
+Run all commands from the repository root.
 
 ```bash
-# Step 1: Generate 100,000 random graphs (seed=42), compute exact invariants,
-# and deduplicate on the rounded 17-tuple (14 features + 3 targets) -> 91,585 instances
+python run_all.py --smoke   # checks that every step runs; the numbers are meaningless
+python run_all.py           # full run
+```
+
+Both commands first move the outputs of earlier runs to `old_outputs/<time>/`. A smoke run writes its figures to `figures_smoke/`.
+
+The full run is long: the GNN experiments alone train dozens of models and took more than ten hours on the machine above.
+
+To run steps one at a time, use this order:
+
+```bash
 python primary_benchmark/dataset_generation.py
-
-# Step 2: Train and evaluate classical Tabular ML models (Tables 3–7)
 python primary_benchmark/tabular_ml.py
-
-# Step 3: Train and evaluate the primary Multi-Task GIN (150 epochs, Tables 3–7 & Fig. 3)
 python primary_benchmark/gnn_model.py
-
-# Step 4: Generate dataset distribution, RF scatter, and runtime figures
+python diagnostic_suite/exp1_feature_and_leakage_analysis.py
+python diagnostic_suite/exp2_tabular_extended.py
+python diagnostic_suite/exp3_gnn_comprehensive.py
+python diagnostic_suite/timing_benchmark.py
 python primary_benchmark/visualizations_and_analysis.py
 ```
 
-### 2. Diagnostic & Robustness Suite ($N = 91{,}585$, Section 5)
+Do not run other heavy programs during `timing_benchmark.py`. The generated dataset (`graph_properties_dataset.csv`, `unified_graphs.pt`) and model checkpoints are not stored in the repository.
 
-Run the three diagnostic scripts sequentially from the repository root (note that `exp2` imports helpers from `exp1`, and `exp3` imports helpers from `exp2`):
+## Reproducibility
 
-```bash
-# Experiment 1: Correlation/VIF, subset & group ablation, Permutation Importance,
-# TreeSHAP, vertex permutation invariance (PAP^T), and WL isomorphism leakage audit
-python diagnostic_suite/exp1_feature_and_leakage_analysis.py
+Graph `i` is generated with seed `42 + i`, and graphs are processed in a fixed order, so the dataset and data splits are the same on every run. GNN training uses PyTorch's deterministic mode where available, but some GPU operations may still differ slightly between runs. Timings depend on the machine and its load.
 
-# Experiment 2: Imbalanced classification (Balanced Acc, MCC, PR-AUC, class weighting),
-# size/density stratified errors, size extrapolation, real-world graphs, 5-seed stats, break-even
-python diagnostic_suite/exp2_tabular_extended.py
+## GNN training protocol
 
-# Experiment 3: 6-architecture GNN benchmark (GIN, GIN+Degree, GCN, GraphSAGE, GAT, PNA),
-# Multi-Task vs. Reg-Only vs. Single-Task ablation, WL split GNN, 5-seed GIN, OOD GNN
-python diagnostic_suite/exp3_gnn_comprehensive.py
-```
+Adam (learning rate 0.005), batch size 128, at most 150 epochs, learning-rate halving on a validation plateau (patience 8), early stopping (patience 15), and 10% of the training set for validation.
 
-All diagnostic outputs are automatically logged to `Revision_Results_Summary.xlsx`.
+## Main results
 
----
+Primary benchmark, 80/20 split (`random_state=42`, 18,317 test graphs):
 
-### Running everything
+| Task | Best model | Result | Next |
+|---|---|---|---|
+| χ > 2 | Multi-task GIN | accuracy 99.36%, MCC 0.811 | Linear SVM 99.26%, MCC 0.780 |
+| T > 0 | Multi-task GIN | accuracy 99.14%, MCC 0.806 | Linear SVM 98.80%, MCC 0.716 |
+| χ (RMSE) | MLP | 0.4201 | HistGradientBoosting 0.4262 |
+| T (RMSE) | Random Forest | 14.10 | Decision Tree 18.39 |
+| C (RMSE) | Multi-task GIN | 0.0381 | MLP 0.0395 |
 
-```bash
-python run_all.py --smoke   # quick check that all steps run (numbers are meaningless)
-python run_all.py           # full run; older outputs are moved to old_outputs/
-```
+Diagnostics:
 
-The findings and the files in `results/` and `revision_results/` below come from the earlier
-version of the code and must be regenerated with `run_all.py`.
+- Dropping the three bandwidth features gives an 11-feature model that is invariant to vertex relabeling, with practically the same accuracy.
+- A Weisfeiler-Lehman group split removes the 2.11% train-test overlap with little effect on performance.
+- Adding node degrees lowers the GIN triangle RMSE from 86.17 to 38.98. PNA has the best GNN clustering RMSE (0.0323).
+- Over five seeds, multi-task training saves time but is not consistently more accurate than single-task training.
+- At 50 vertices, batched inference is 319-883 times faster (tabular) and 473-596 times faster (GNN) than exact computation. For single queries the speedups are 6-167 and 19-45 times.
+- Including exact labeling, the offline cost is recovered after about 23,000 to 62,000 queries, depending on the model.
 
----
+## Limitations
 
-## Key Empirical Findings
-
-### Primary Benchmark ($N = 91{,}585$; 80/20 Split, `random_state=42`)
-
-| Task | Leading Model | Key Metric | Runner-Up / Notes |
-| :--- | :--- | :--- | :--- |
-| Binary $\chi(G) > 2$ | **GIN Multi-Task** | Acc `99.45%`, MCC `0.8319` | HistGradientBoosting `99.30%` ($\approx 27$ graphs diff. on $18{,}317$ test) |
-| Binary $T(G) > 0$ | **GIN Multi-Task** | Acc `99.15%`, MCC `0.7845` | Linear SVM `98.86%`, MCC `0.7084` |
-| Regression $\chi(G)$ | **MLP (Tabular)** | $r = 0.9942$, RMSE `0.4196` | HistGradientBoosting RMSE `0.4246` |
-| Regression $T(G)$ | **Random Forest** | $r = 1.0000$, RMSE `14.1346` | MLP RMSE `20.2091`; GIN RMSE `90.0963` |
-| Regression $C(G)$ | **GIN Multi-Task / HGB** | GIN `0.0387` vs. HGB `0.0395` | Five-seed: GIN `0.0382 ± 0.0007`, HGB `0.0393 ± 0.0007` |
-
-### Diagnostic Suite Highlights ($N = 91{,}585$)
-
-- **Permutation invariance:** dropping `lowband`, `upband` and `maxband` gives an 11-feature subset with no relabeling drift and practically unchanged accuracy ($\chi$ RMSE `0.4246 → 0.4251`).
-- **WL group split:** removes the `1.98%` train–test WL overlap; clustering RMSE rises by `2.5%` (HGB) and `4.4%` (GIN).
-- **GNN architectures:** node-degree features reduce GIN triangle RMSE from `128.54` to `30.51`. PNA has the best GNN clustering RMSE (`0.0334`) and minority-class results ($\chi > 2$: balanced accuracy `93.77%`, MCC `0.9117`, minority F1 `0.9124`).
-- **Multi-task learning (single seed):** clustering RMSE `0.0383` vs. `0.0411` single-task; regression-only multi-task has the lowest triangle RMSE (`111.64`).
-- **Speed and break-even:** at $|V| = 50$, joint prediction is about `1,215–5,348×` faster than exact computation (`192.30 ms/graph`); including colouring labels and training, break-even is about `9,200–12,800` queries. GNN timings are batched GPU averages over all test sizes; tabular training and inference times refer to the $\chi$ model.
-
----
-
-## Citation
-
-If you use this codebase or benchmark in your research, please cite:
-
-```bibtex
-@article{alaeiyan2026graphproperties,
-  title   = {Machine learning and graph neural networks predict graph properties: Chromatic number, triangle count, and clustering coefficient},
-  author  = {Alaeiyan, Mehdi and Bayat, Kimia and Bagheri, Mehrgan},
-  journal = {Manuscript},
-  year    = {2026}
-}
-```
-
----
+The models are trained on random graphs only. They do not transfer reliably to structured real-world networks or to graphs larger than those seen in training.
 
 ## Contact
 
-For questions regarding the paper or codebase, please contact the corresponding author:
-- **Mehdi Alaeiyan** — `alaeiyan@iust.ac.ir`
-- **Kimia Bayat** — `bayat_k1381@arch.iust.ac.ir`
-- **Mehrgan Bagheri** — `mehrgan_bagheri@mathdep.iust.ac.ir`
+Mehdi Alaeiyan (corresponding author): `alaeiyan@iust.ac.ir`
+Kimia Bayat: `bayat_k1381@arch.iust.ac.ir`
+Mehrgan Bagheri: `mehrgan_bagheri@mathdep.iust.ac.ir`
